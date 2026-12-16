@@ -586,7 +586,7 @@ void main() {
 Future<Process> _startTestServer() {
   final dir =
       Platform.environment['KAGI_SERVER_DIR'] ??
-      '${Platform.environment['USERPROFILE'] ?? ''}\\ai\\secure-app\\server';
+      Directory.current.parent.uri.resolve('server/').toFilePath();
   final script =
       '$dir${Platform.pathSeparator}tools${Platform.pathSeparator}test-server.js';
   if (!File(script).existsSync()) {
