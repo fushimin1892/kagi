@@ -1,0 +1,58 @@
+# Kagi の公開の入り口（videoplz.duckdns.org）と、Tor の入り口（127.0.0.1:8790）。
+# 動画データの受け取り（/api/videos/<id>/data）と送信（/api/videos/<id>/chunk）には X-Kagi-Media を付け、
+# ほかはそのままサーバーへ通す
+{
+	# VM の内側のアドレスだけで待つ（Oracle の入り口から届く）
+	default_bind 10.0.1.103
+	# 利用者の IP アドレス・端末の種類などを残さない。リクエストの中身を書き出すエラーの記録
+	# （http.log.error）・転送部分・接続の失敗（http.stdlib は「TLS handshake error from <IP>」を書く）の記録は捨て、
+	# 証明書の更新などの記録だけ残す
+	log default {
+		output stderr
+		exclude http.log.error http.handlers.reverse_proxy http.log.access http.stdlib
+	}
+	servers {
+		# HTTP/2 を使うと、画面を開くときの小さなファイルを 1 本の接続でまとめて取れ、TLS の手間も 1 回で済む。
+		# 動画は 1 本の接続にまとまるので、遅く感じたら h1 だけに戻す（以前は h1 のみで 6 本並べていた）
+		protocols h1 h2
+	}
+}
+
+# Tor の入り口（.onion）からの接続。Tor はこの VM の中だけで 127.0.0.1:8790 へ渡す。
+# Caddy を通すことで X-Forwarded-For が付き、サーバーは「この PC からの接続」と取り違えない
+http://:8790 {
+	bind 127.0.0.1
+	reverse_proxy 127.0.0.1:8787
+}
+
+videoplz.duckdns.org {
+	@media {
+		method GET HEAD OPTIONS
+		path_regexp ^/api/videos/[A-Za-z0-9_-]{1,64}/data$
+	}
+	@upload {
+		method PUT OPTIONS
+		path_regexp ^/api/videos/[A-Za-z0-9_-]{1,64}/chunk$
+	}
+	handle @upload {
+		# 1 かけらは最大 8MB（サーバーの maxUploadChunkBytes）。余裕を持って 16MB で切る
+		request_body {
+			max_size 16MB
+		}
+		reverse_proxy 127.0.0.1:8787 {
+			header_up X-Kagi-Media 1
+		}
+	}
+	handle @media {
+		reverse_proxy 127.0.0.1:8787 {
+			header_up X-Kagi-Media 1
+			flush_interval -1
+		}
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8787 {
+			header_up -X-Kagi-Media
+			flush_interval -1
+		}
+	}
+}

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+    <!-- Kagi のサーバーは、Let's Encrypt の大もとの証明書（ISRG Root X1・X2・YE・YR）の鍵でだけ信用する（証明書の固定）。
+         Android 側の通信（APK のダウンロード）に効く。Flutter 側の通信は lib/src/kagi_http_io.dart で同じものを固定している。
+         期限を過ぎたら固定は外れる（固定が古くなって二度とつながらなくなるのを防ぐ）。期限の前に見直すこと -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">videoplz.duckdns.org</domain>
+        <pin-set expiration="2029-12-31">
+            <pin digest="SHA-256">C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=</pin>
+            <pin digest="SHA-256">diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=</pin>
+            <pin digest="SHA-256">sCkq5UWXjg+7mKu9lMhhYF5bGLsy7VI/UNW3tccdR7w=</pin>
+            <pin digest="SHA-256">fk6IOKit1ild5647BH06ujSIq5XbCgqlbYl6ANhhi88=</pin>
+        </pin-set>
+    </domain-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

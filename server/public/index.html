@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0E1116" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F4F6FA" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
+<title>Kagi — スマホの中で暗号化するメモ・カレンダー・動画</title>
+<meta name="description" content="メモ・カレンダー・動画を、スマホの中で暗号化してから保存するアプリ。管理者にも中身は見えません。">
+<link rel="canonical" href="{{BASE}}/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kagi">
+<meta property="og:title" content="Kagi — スマホの中で暗号化するメモ・カレンダー・動画">
+<meta property="og:description" content="メモ・カレンダー・動画を、スマホの中で暗号化してから保存するアプリ。管理者にも中身は見えません。">
+<meta property="og:url" content="{{BASE}}/">
+<meta property="og:image" content="{{BASE}}/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Kagi のアイコンと説明">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kagi — スマホの中で暗号化するメモ・カレンダー・動画">
+<meta name="twitter:description" content="メモ・カレンダー・動画を、スマホの中で暗号化してから保存するアプリ。管理者にも中身は見えません。">
+<meta name="twitter:image" content="{{BASE}}/og-image.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kagi","description":"メモ・カレンダー・動画を、スマホの中で暗号化してから保存するアプリ。管理者にも中身は見えません。","applicationCategory":"UtilitiesApplication","operatingSystem":"Android, iOS","url":"{{BASE}}/","image":"{{BASE}}/og-image.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}</script>
+<script src="/motion.js" defer></script>
+<link rel="icon" type="image/png" href="/app/favicon.png">
+<link rel="apple-touch-icon" href="/app/icons/apple-touch-icon.png">
+<style>
+{{> kagi-base.css}}
+  :root { --accent: #4f7cff; --accent-strong: #3a6de8; }
+  @media (prefers-color-scheme: light) { :root { --accent: #245bc4; --accent-strong: #245bc4; } }
+  body { font-size: 15px; line-height: 1.7; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 32px 16px 56px; }
+  .brand { text-align: center; margin-bottom: 24px; }
+  .brand img { width: 96px; height: 96px; border-radius: 22px; }
+  h1 { font-size: 26px; margin: 12px 0 4px; }
+  .lead { color: var(--muted); margin: 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-top: 14px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  ol, ul { margin: 0; padding-left: 20px; }
+  li { margin: 4px 0; }
+  .btn { display: block; text-align: center; background: var(--accent-strong); color: #fff; text-decoration: none; font-weight: 600;
+    border-radius: 12px; padding: 13px 16px; margin-top: 12px; }
+  .muted { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body data-auto-reveal>
+<main class="wrap">
+  <div class="brand reveal">
+    <img src="/brand-icon-96.webp" srcset="/brand-icon-96.webp 1x, /brand-icon-192.webp 2x" alt="" width="96" height="96" decoding="async" fetchpriority="high">
+    <h1>Kagi</h1>
+    <p class="lead">メモ・カレンダー・動画を、スマホの中で暗号化して保存するアプリ</p>
+  </div>
+
+  <section class="card reveal">
+    <h2>Android</h2>
+    <ol>
+      <li>下のボタンからアプリをダウンロード</li>
+      <li>「この提供元のアプリを許可」を求められたら許可してインストール</li>
+    </ol>
+    <a class="btn" href="/kagi.apk" download>Android アプリをダウンロード</a>
+  </section>
+
+  <section class="card reveal">
+    <h2>iPhone</h2>
+    <ol>
+      <li>Safari で下のボタンを開く</li>
+      <li>共有ボタン → 「ホーム画面に追加」</li>
+      <li>ホーム画面の Kagi から開く</li>
+    </ol>
+    <a class="btn" href="/app/">iPhone 版を開く</a>
+  </section>
+
+  <section class="card reveal">
+    <h2>中身は本人にしか見えません</h2>
+    <ul>
+      <li>メモ・予定・動画・ファイル名・サムネイルは、スマホの中で暗号化してから送ります。</li>
+      <li>鍵はあなたのパスワードからスマホの中で作られ、サーバーには届きません。管理者にも中身は見えません。</li>
+      <li>パスワードと回復キーを両方なくすと、だれにも戻せません。回復キーは必ず控えてください。</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ja" data-token="{{TOKEN}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="description" content="Kagi で共有された動画。この端末の中だけで復号して再生します。">
+<link rel="icon" type="image/png" href="/app/favicon.png">
+<title>共有された動画 — Kagi</title>
+<meta name="color-scheme" content="dark light">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kagi">
+<meta property="og:title" content="共有された動画 — Kagi">
+<meta property="og:description" content="Kagi で共有された動画です。パスワードを入れると、この端末の中だけで復号して再生します。">
+<meta property="og:image" content="{{BASE}}/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Kagi のアイコンと説明">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="共有された動画 — Kagi">
+<meta name="twitter:description" content="Kagi で共有された動画です。パスワードを入れると、この端末の中だけで復号して再生します。">
+<meta name="twitter:image" content="{{BASE}}/og-image.jpg">
+<script src="/motion.js" defer></script>
+<script src="/share-page.js" defer></script>
+<style>
+{{> kagi-base.css}}
+  :root {
+    --accent: #5b8cff; --accent-2: #3f6fe0; --accent-strong: #3a6de8; --radius: 14px;
+    --msg-error: #ffb3b3; --msg-info: #bcd0ff;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --accent: #245bc4; --accent-2: #1f4fad; --accent-strong: #245bc4;
+      --msg-error: #a4232f; --msg-info: #1f4fad;
+    }
+  }
+  * { -webkit-tap-highlight-color: transparent; }
+  body {
+    min-height: 100dvh; display: flex; flex-direction: column; align-items: center;
+    padding: 24px 16px 48px; line-height: 1.6;
+  }
+  .wrap { width: 100%; max-width: 560px; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+  .brand .logo {
+    width: 34px; height: 34px; border-radius: 10px; flex: none;
+    background: linear-gradient(140deg, var(--accent), #8b5cf6);
+    display: grid; place-items: center; font-size: 17px;
+  }
+  .brand h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: .02em; }
+  .brand p { margin: 0; font-size: 13px; color: var(--muted); }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 20px; margin-bottom: 14px;
+  }
+  h2 { font-size: 17px; margin: 0 0 6px; font-weight: 650; }
+  .sub { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .field { position: relative; margin-bottom: 14px; }
+  input[type=password], input[type=text] {
+    width: 100%; padding: 13px 44px 13px 14px; font-size: 16px; color: var(--text);
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; outline: none;
+  }
+  input:focus { border-color: var(--accent); }
+  .peek {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    background: none; border: 0; color: var(--muted); font-size: 13px; padding: 8px 10px; cursor: pointer; min-height: 40px;
+  }
+  button.primary {
+    width: 100%; padding: 14px; font-size: 15px; font-weight: 650; color: #fff; cursor: pointer;
+    background: var(--accent-strong); border: 0; border-radius: 10px;
+  }
+  button.primary:disabled { background: var(--panel-2); color: var(--muted); cursor: default; }
+  button.ghost {
+    width: 100%; padding: 12px; font-size: 14px; color: var(--text); cursor: pointer;
+    background: transparent; border: 1px solid var(--line); border-radius: 10px; margin-top: 10px;
+  }
+  .msg { font-size: 13px; padding: 11px 13px; border-radius: 10px; margin-bottom: 14px; display: none; }
+  .msg.show { display: block; }
+  .msg.error { background: rgba(255,107,107,.12); color: var(--msg-error); border: 1px solid rgba(255,107,107,.3); }
+  .msg.info { background: rgba(91,140,255,.12); color: var(--msg-info); border: 1px solid rgba(91,140,255,.28); }
+  .bar { height: 6px; background: var(--panel-2); border-radius: 99px; overflow: hidden; margin: 14px 0 8px; }
+  .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #8b5cf6); transition: width .2s; }
+  .status { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; }
+  video { width: 100%; border-radius: 12px; background: #000; display: block; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  #limits { min-height: 32px; }
+  #gate { position: relative; }
+  #gate.unusable > :not(.gate-error) { visibility: hidden; }
+  .gate-error { position: absolute; inset: 0; display: none; place-content: center; gap: 6px; padding: 20px; text-align: center; }
+  .gate-error b { color: var(--msg-error); font-size: 15px; }
+  .gate-error span { color: var(--muted); font-size: 13px; }
+  #gate.unusable .gate-error { display: grid; }
+  .chip {
+    font-size: 12.5px; color: var(--muted); background: var(--panel-2);
+    border: 1px solid var(--line); border-radius: 99px; padding: 5px 11px;
+  }
+  .filename { font-size: 14px; font-weight: 600; margin: 14px 0 0; word-break: break-all; }
+  .note { font-size: 12.5px; color: var(--muted); text-align: center; margin-top: 18px; }
+  .note b { color: var(--ok); font-weight: 600; }
+  .spinner {
+    width: 15px; height: 15px; border: 2px solid rgba(255,255,255,.25); border-top-color: #fff;
+    border-radius: 50%; display: inline-block; vertical-align: -3px; margin-right: 8px;
+    animation: kagi-spin .7s linear infinite;
+  }
+  .list { display: grid; gap: 8px; margin-top: 12px; }
+  .list button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%;
+    min-height: 52px; padding: 12px 14px; text-align: left; font-size: 15px; color: var(--text); cursor: pointer;
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; }
+  .list button span:last-child { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+</style>
+</head>
+<body data-auto-reveal>
+<div class="wrap" role="main">
+
+  <div class="brand">
+    <div class="logo">🔐</div>
+    <div>
+      <h1>共有された動画</h1>
+      <p>この端末の中だけで復号されます</p>
+    </div>
+  </div>
+
+  <div id="msg" class="msg" role="status" aria-live="polite"></div>
+
+  <div class="card reveal" id="gate">
+    <h2>パスワードを入力</h2>
+    <p class="sub">リンクの発行者から聞いたパスワードを入力してください。</p>
+    <div class="field">
+      <label for="pw">パスワード</label>
+      <input id="pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button class="peek" id="peek" type="button">表示</button>
+    </div>
+    <button class="primary" id="go">動画を開く</button>
+    <div id="limits" class="meta"></div>
+    <div class="gate-error" id="gateError" role="alert"><b>このリンクは開けません</b><span id="gateErrorText"></span></div>
+  </div>
+
+  <div class="card hidden" id="progressCard">
+    <h2 id="progressTitle">復号しています…</h2>
+    <p class="sub">ダウンロードした暗号文をこのブラウザの中で復号しています。</p>
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="status"><span id="progressText">準備中</span><span id="progressPct">0%</span></div>
+  </div>
+
+  <div class="card hidden" id="listCard">
+    <h2 id="listTitle">共有された動画</h2>
+    <p class="sub">見たい動画を選んでください。</p>
+    <div class="list" id="list"></div>
+  </div>
+
+  <div class="card hidden" id="playerCard">
+    <video id="player" controls playsinline preload="metadata"></video>
+    <p class="filename" id="fileName"></p>
+    <div class="meta" id="fileMeta"></div>
+    <button class="ghost" id="download">端末に保存</button>
+    <button class="ghost hidden" id="backToList">一覧に戻る</button>
+  </div>
+
+  <p class="note">
+    このページの復号鍵は URL の <b>#</b> 以降とパスワードの両方から作られます。<br>
+    <b>#</b> 以降はサーバーに送信されないため、サーバー管理者は中身を見られません。
+  </p>
+</div>
+
+</body>
+</html>

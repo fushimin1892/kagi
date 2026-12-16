@@ -1,0 +1,36 @@
+{
+    "name": "Kagi",
+    "short_name": "Kagi",
+    "start_url": ".",
+    "scope": ".",
+    "display": "standalone",
+    "background_color": "#0E1116",
+    "theme_color": "#0E1116",
+    "description": "端末で暗号化するメモ・カレンダー・動画",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

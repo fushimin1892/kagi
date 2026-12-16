@@ -1,0 +1,8 @@
+[Unit]
+Description=Kagi: update Node.js from the official releases
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /usr/local/lib/kagi/node-update.sh

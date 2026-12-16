@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ja" translate="no">
+<head>
+  <base href="/app/">
+  <!-- Chrome の自動翻訳が Flutter の画面の文字を書き換えると、入力やボタンが効かなくなるので翻訳させない -->
+  <meta name="google" content="notranslate">
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Kagi — 端末で暗号化するメモ・カレンダー・動画">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark light">
+
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Kagi">
+  <meta name="theme-color" content="#0E1116">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+
+  <!-- main.dart.js は先読みしない。WebAssembly 版で動くブラウザでは使わないので、先読みすると 3MB を無駄に取ってしまう -->
+
+  <title>Kagi</title>
+  <script src="kagi-passkey.js" defer></script>
+  <style>
+    :root { --bg: #0E1116; --text: #E6E9EF; --dim: #8A93A6; --accent: #5B8CFF; }
+    @media (prefers-color-scheme: light) {
+      :root { --bg: #F4F6FA; --text: #172033; --dim: #46556C; --accent: #245BC4; }
+    }
+    html, body { margin: 0; background: var(--bg); height: 100%; overflow: hidden; overscroll-behavior: none; }
+    .boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 16px; padding: 24px; color: var(--text); text-align: center;
+      font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+    .boot[hidden] { display: none; }
+    .boot small { color: var(--dim); word-break: break-all; }
+    .boot button { min-height: 44px; min-width: 44px; font: inherit; color: #fff; background: var(--accent);
+      border: 0; border-radius: 10px; padding: 10px 20px; cursor: pointer; }
+    .boot button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    #splash { transition: opacity .25s ease; }
+    /* iPhone が入力のたびに画面を拡大しないよう、文字入力の受け口は 16px 以上にする（見た目は Flutter が描くので変わらない） */
+    flutter-view input, flutter-view textarea, flt-text-editing-host input, flt-text-editing-host textarea,
+    input.flt-text-editing, textarea.flt-text-editing { font-size: 16px !important; }
+    #privacy-cover { position: fixed; inset: 0; z-index: 2147483647; display: none;
+      align-items: center; justify-content: center; background: var(--bg); color: var(--text);
+      font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+    html.kagi-page-hidden #privacy-cover { display: flex; }
+    html.kagi-page-hidden video { visibility: hidden !important; }
+    #update-bar { position: fixed; z-index: 2147483646; left: 50%; transform: translateX(-50%);
+      top: calc(env(safe-area-inset-top, 0px) + 12px); width: max-content; max-width: calc(100% - 32px);
+      display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 999px;
+      background: var(--text); color: var(--bg); box-shadow: 0 6px 24px rgba(0, 0, 0, .25);
+      font: 600 14px/1.4 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+    #update-bar[hidden] { display: none; }
+    #update-bar button { min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+      font: inherit; color: #fff; background: var(--accent); }
+    #update-bar button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    #splash.leaving { opacity: 0; }
+    #splash img { width: 72px; height: 72px; border-radius: 18px; }
+    .spinner { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #2B3240;
+      border-top-color: var(--accent); animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      #splash { transition: none; }
+      .spinner { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <script>
+    // Chrome だけが持つ古い文字区切りの仕組み（Intl.v8BreakIterator、非推奨で警告が出る）を見えなくし、
+    // Flutter に標準の Intl.Segmenter を使わせる（Safari・Firefox はもともとこちら。表示は変わらない）
+    try { if (Intl.v8BreakIterator && typeof Intl.Segmenter === 'function') delete Intl.v8BreakIterator; } catch (_) {}
+  </script>
+  <div id="splash" class="boot" role="status" aria-live="polite">
+    <img src="icons/splash-192.webp" alt="" width="72" height="72" fetchpriority="high">
+    <div class="spinner" aria-hidden="true"></div>
+    <span>Kagi を起動しています…</span>
+  </div>
+  <div id="boot-msg" class="boot" role="alert" hidden>
+    <strong>Kagi を起動できませんでした</strong>
+    <span>通信が不安定な可能性があります。再読み込みしてください。<br>直らない場合は iOS を最新にしてお試しください。</span>
+    <button type="button" id="boot-retry">再読み込み</button>
+    <small></small>
+  </div>
+  <div id="lock" class="boot" role="alert" hidden>
+    <strong>安全のため、このアプリを止めました</strong>
+    <span>アプリが書き換えられた可能性を検知しました。<br>この端末に保存していた鍵とデータは消去しました。<br>このアプリは使わず、管理者に連絡してください。<br>パスワードは別の端末（Android など）から変更してください。</span>
+    <button type="button" id="lock-recheck">安全を確かめる</button>
+    <small></small>
+  </div>
+  <div id="update-bar" role="status" hidden>
+    <span>新しい版があります</span>
+    <button type="button">更新</button>
+  </div>
+  <div id="privacy-cover" aria-hidden="true">Kagi はロック中です</div>
+  <noscript><p class="boot">Kagi を使うには JavaScript を有効にしてください。</p></noscript>
+  <script>
+    // Browser pages cannot prohibit screenshots. Cover the page as soon as the app is backgrounded,
+    // which also helps keep the browser's recent-app preview from showing decrypted content.
+    // iPhone はアプリ切り替え画面（下から上へスワイプ）を出した時点では visibilitychange を出さず、
+    // window の blur だけが来る。blur でも隠し、再生中の動画は止める
+    (() => {
+      const root = document.documentElement;
+      const hide = () => {
+        if (root.classList.contains('kagi-page-hidden')) return;
+        root.classList.add('kagi-page-hidden');
+        for (const v of document.querySelectorAll('video')) {
+          try { if (!v.paused) v.pause(); } catch (_) {}
+        }
+      };
+      const show = () => {
+        if (!document.hidden) root.classList.remove('kagi-page-hidden');
+      };
+      document.addEventListener('visibilitychange', () => document.hidden ? hide() : show());
+      window.addEventListener('pagehide', hide);
+      window.addEventListener('pageshow', show);
+      window.addEventListener('blur', hide);
+      window.addEventListener('focus', show);
+      // focus が戻らなかったときに覆いが残らないよう、覆いに触れたら外す
+      document.getElementById('privacy-cover').addEventListener('pointerdown', show);
+      if (document.hidden) hide();
+    })();
+
+    // 画面を拡大させない（指での拡大・ダブルタップ・入力欄に触れたときの自動の拡大）。
+    // Flutter は起動時に viewport の meta を差し替えるので、差し替えられるたびに付け直す。
+    // iPhone の Safari は user-scalable=no を無視するので、拡大の指の動き（gesture）そのものも止める
+    (() => {
+      const fix = () => {
+        for (const vp of document.querySelectorAll('meta[name="viewport"]')) {
+          const next = vp.content.replace(/,?\s*(maximum-scale|minimum-scale|user-scalable)=[^,]*/g, '')
+            + ', minimum-scale=1, maximum-scale=1, user-scalable=no';
+          if (vp.content !== next) vp.content = next;
+        }
+      };
+      fix();
+      new MutationObserver(fix).observe(document.head, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ['content'],
+      });
+      for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+        document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+      }
+      document.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 1) e.preventDefault();
+      }, { passive: false });
+      document.documentElement.style.touchAction = 'pan-x pan-y';
+      // パソコン: Ctrl（Mac は ⌘）と ＋ / − / 0、Ctrl とホイール、タッチパッドで指を広げる動き
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '_', '0', ';'].includes(e.key)) e.preventDefault();
+        if ((e.ctrlKey || e.metaKey) && ['NumpadAdd', 'NumpadSubtract', 'Numpad0'].includes(e.code)) e.preventDefault();
+      }, true);
+      window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false, capture: true });
+    })();
+
+    // iPhone でホーム画面に追加して開いたとき（全画面）だけ、画面下のバー（ホームインジケーター）の
+    // 大きさを測ってアプリ（WebSafeArea）へ渡す。Safari で開いたときは Safari が余白を取るので何もしない
+    (() => {
+      const standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+      if (!standalone) return;
+      // バーの分に加えて空ける量（0 = iPhone の標準アプリと同じ高さ）
+      const EXTRA_BOTTOM = 0;
+      // env() が 0 を返したときの予備。ホームボタンの無い縦長の iPhone の、画面下のバーの標準の高さ
+      const HOME_INDICATOR = 34;
+      const tallIPhone = /iPhone/.test(navigator.userAgent)
+        && Math.max(screen.width, screen.height) / Math.min(screen.width, screen.height) > 2;
+      // viewport-fit=cover が無いと env(safe-area-inset-bottom) が 0 になる。Flutter は起動時に
+      // viewport の meta を自分のものに差し替えて、この指定を消すので、差し替えられるたびに付け直す
+      const coverViewport = () => {
+        for (const vp of document.querySelectorAll('meta[name="viewport"]')) {
+          if (!/viewport-fit/.test(vp.content)) vp.content += ', viewport-fit=cover';
+        }
+      };
+      coverViewport();
+      const probe = document.createElement('div');
+      probe.setAttribute('aria-hidden', 'true');
+      probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;'
+        + 'padding-bottom:env(safe-area-inset-bottom,0px)';
+      document.documentElement.append(probe);
+      let last = -1;
+      const read = () => {
+        const measured = parseFloat(getComputedStyle(probe).paddingBottom) || 0;
+        const portrait = window.innerHeight >= window.innerWidth;
+        const inset = measured > 0 ? measured : (tallIPhone && portrait ? HOME_INDICATOR : 0);
+        const bottom = inset > 0 ? inset + EXTRA_BOTTOM : 0;
+        if (bottom === last) return;
+        last = bottom;
+        window.__kagiSafeArea = { top: 0, right: 0, bottom, left: 0 };
+        window.dispatchEvent(new Event('kagi-safe-area'));
+      };
+      read();
+      // 付け直した指定が効くのは次の描画から。少し後にもう一度測る
+      const reread = () => { requestAnimationFrame(read); setTimeout(read, 300); };
+      new MutationObserver(() => { coverViewport(); reread(); })
+        .observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ['content'] });
+      window.addEventListener('resize', read, { passive: true });
+      window.addEventListener('orientationchange', () => setTimeout(read, 300));
+    })();
+  </script>
+  <script>    (() => {
+      const BOOT_TIMEOUT_MS = 45000;
+      const MAX_REPORTS = 10;
+      let sent = 0;
+      let lastError = '';
+      let started = false;
+
+      const report = (kind, message) => {
+        if (sent++ >= MAX_REPORTS) return;
+        fetch('/api/client-log', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ kind, message: String(message || '').slice(0, 600) }),
+        }).catch(() => {});
+      };
+
+      const hideSplash = () => {
+        const splash = document.getElementById('splash');
+        if (!splash) return;
+        splash.classList.add('leaving');
+        setTimeout(() => splash.remove(), 300);
+      };
+
+      const resetScroll = () => {
+        if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
+      };
+      document.addEventListener('focusout', () => setTimeout(resetScroll, 50));
+      window.visualViewport?.addEventListener('resize', () => setTimeout(resetScroll, 50));
+      window.addEventListener('scroll', resetScroll, { passive: true });
+
+      const showFailure = () => {
+        if (started || window.__kagiLocked) return;
+        document.getElementById('splash')?.remove();
+        const box = document.getElementById('boot-msg');
+        box.hidden = false;
+        box.querySelector('small').textContent = lastError;
+        box.querySelector('button').focus();
+      };
+
+      document.getElementById('boot-retry').addEventListener('click', () => location.reload());
+
+      window.addEventListener('flutter-first-frame', () => {
+        started = true;
+        hideSplash();
+        document.getElementById('boot-msg').hidden = true;
+      }, { once: true });
+
+      window.addEventListener('error', (e) => {
+        const target = e.target && e.target !== window ? (e.target.src || e.target.href || '') : '';
+        lastError = e.message
+          ? `${e.message}${e.filename ? ` (${e.filename.split('/').pop()}:${e.lineno})` : ''}`
+          : `読み込みに失敗: ${target}`;
+        report('error', lastError);
+      }, true);
+      window.addEventListener('unhandledrejection', (e) => {
+        const r = e.reason;
+        lastError = (r && (r.message || String(r))) || '不明な失敗';
+        report('rejection', (r && r.stack) || lastError);
+      });
+      document.addEventListener('securitypolicyviolation', (e) => {
+        lastError = `CSP: ${e.violatedDirective} ${e.blockedURI}`;
+        report('csp', lastError);
+      });
+
+      setTimeout(() => {
+        if (started) return;
+        report('timeout', `${BOOT_TIMEOUT_MS / 1000} 秒たっても起動しない ${lastError}`);
+        showFailure();
+      }, BOOT_TIMEOUT_MS);
+    })();
+  </script>
+  <script>
+    (() => {
+      const SIGN_KEY = {"kty":"EC","crv":"P-256","x":"APvQf8rliu_hDkVztqTStuAlKzRT1JWpzsu0K0w5Ggg","y":"snXlOL5qKyNhHkoIfs-YF1536tiGQyp3D7SsDvSWfF0"};
+      const LOCK = 'kagi-tamper-lock';
+      const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const hex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+
+      const release = async () => {
+        let res;
+        try {
+          res = await fetch('/app/release.json', { cache: 'no-store' });
+        } catch {
+          return { offline: true };
+        }
+        if (!res.ok) return { missing: true };
+        const rel = await res.json();
+        const k = await crypto.subtle.importKey('jwk', SIGN_KEY, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+        const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, bytes(rel.sig), new TextEncoder().encode(rel.payload));
+        return ok ? { body: JSON.parse(rel.payload) } : { tamper: '署名が正しくありません' };
+      };
+
+      const swHash = async () => {
+        const res = await fetch('/share-sw.js', { cache: 'no-store' });
+        if (!res.ok) throw new Error('share-sw.js');
+        return hex(await crypto.subtle.digest('SHA-256', await res.arrayBuffer()));
+      };
+
+      const wipe = async () => {
+        try { localStorage.clear(); } catch {}
+        try { sessionStorage.clear(); } catch {}
+        try {
+          if (indexedDB.databases) for (const d of await indexedDB.databases()) if (d.name) indexedDB.deleteDatabase(d.name);
+        } catch {}
+        try { for (const k of await caches.keys()) await caches.delete(k); } catch {}
+        try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch {}
+      };
+
+      const showLock = (reason) => {
+        window.__kagiLocked = true;
+        document.getElementById('splash')?.remove();
+        document.getElementById('boot-msg').hidden = true;
+        document.querySelectorAll('flutter-view, flt-glass-pane').forEach((n) => n.remove());
+        const box = document.getElementById('lock');
+        box.hidden = false;
+        box.querySelector('small').textContent = reason || '';
+      };
+
+      let tripped = false;
+      const tamper = async (reason) => {
+        if (tripped) return;
+        tripped = true;
+        showLock(reason);
+        await wipe();
+        try { localStorage.setItem(LOCK, JSON.stringify({ at: Date.now(), reason })); } catch {}
+        const again = async () => {
+          const flag = localStorage.getItem(LOCK);
+          await wipe();
+          try { localStorage.setItem(LOCK, flag); } catch {}
+        };
+        setTimeout(again, 1500);
+        setTimeout(again, 5000);
+        fetch('/api/client-log', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ kind: 'tamper', message: String(reason).slice(0, 600) }),
+        }).catch(() => {});
+      };
+
+      document.getElementById('lock-recheck').addEventListener('click', async () => {
+        const note = document.querySelector('#lock small');
+        note.textContent = '確かめています…';
+        try {
+          const r = await release();
+          if (r.body && (await swHash()) === r.body.sw) {
+            localStorage.removeItem(LOCK);
+            location.reload();
+            return;
+          }
+        } catch {}
+        note.textContent = 'まだ安全を確かめられません。管理者の対応をお待ちください。';
+      });
+
+      let locked = null;
+      try { locked = localStorage.getItem(LOCK); } catch {}
+      if (locked) {
+        showLock('');
+        return;
+      }
+
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      let booted = false;
+      const boot = () => {
+        if (booted || tripped) return;
+        booted = true;
+        const tag = document.createElement('script');
+        tag.src = 'flutter_bootstrap.js';
+        tag.async = true;
+        document.body.append(tag);
+      };
+
+      if (!('serviceWorker' in navigator) || !window.isSecureContext) {
+        boot();
+        return;
+      }
+
+      const workerState = async () => {
+        try {
+          const r = await release();
+          if (r.tamper) return 'bad';
+          if (!r.body) return 'unknown';
+          return (await swHash()) === r.body.sw ? 'ok' : 'bad';
+        } catch {
+          return 'unknown';
+        }
+      };
+
+      // 新しい版を覚えたら、送信中でなければ切り替える。画面に戻ってきた直後ならすぐ読み込み直し、
+      // 使っている最中なら「更新」の帯を出して、次に画面へ戻ってきたときに読み込み直す。
+      // （iPhone のホーム画面アプリは閉じずに裏へ回るので、放っておくと古い版のまま動き続ける）
+      let updateReady = false;
+      let resumedAt = 0;
+      const idle = () => !window.__kagiBusy;
+      const offerUpdate = () => {
+        if (!booted || tripped) return;
+        updateReady = true;
+        if (idle() && Date.now() - resumedAt < 15000) {
+          location.reload();
+          return;
+        }
+        const bar = document.getElementById('update-bar');
+        if (!bar.hidden) return;
+        bar.hidden = false;
+        bar.querySelector('button').addEventListener('click', () => location.reload(), { once: true });
+      };
+
+      const appState = () => new Promise((resolve) => {
+        const worker = navigator.serviceWorker.controller;
+        if (!worker) return resolve('unknown');
+        const ch = new MessageChannel();
+        ch.port1.onmessage = (e) => {
+          if (e.data && e.data.updated) offerUpdate();
+          resolve(e.data && e.data.tamper ? 'bad' : 'ok');
+        };
+        worker.postMessage({ type: 'checkApp' }, [ch.port2]);
+      });
+
+      // 動いている版の番号（起動したときに見張り役が覚えていた版）
+      let runningVersion = 0;
+      const pinnedVersion = () => new Promise((resolve) => {
+        const worker = navigator.serviceWorker.controller;
+        if (!worker) return resolve(0);
+        const ch = new MessageChannel();
+        ch.port1.onmessage = (e) => resolve((e.data && e.data.version) || 0);
+        worker.postMessage({ type: 'version' }, [ch.port2]);
+        setTimeout(() => resolve(0), 3000);
+      });
+
+      // 設定画面の「更新を確認」から呼ぶ。新しい版があれば覚えてから読み込み直す。
+      // 返す値: updating（読み込み直す）/ latest（最新）/ busy（送信中なので待つ）/ offline / timeout / error
+      window.__kagiCheckUpdate = async () => {
+        if (!navigator.onLine) return 'offline';
+        const worker = navigator.serviceWorker.controller;
+        if (!worker) {
+          setTimeout(() => location.reload(), 300);
+          return 'updating';
+        }
+        try {
+          const reg = await navigator.serviceWorker.getRegistration('/');
+          if (reg) await reg.update();
+        } catch {}
+        const r = await new Promise((resolve) => {
+          const ch = new MessageChannel();
+          ch.port1.onmessage = (e) => resolve(e.data || {});
+          worker.postMessage({ type: 'checkApp' }, [ch.port2]);
+          setTimeout(() => resolve({ timeout: true }), 5 * 60 * 1000);
+        });
+        if (r.tamper) return 'error';
+        if (r.timeout) return 'timeout';
+        const pinned = await pinnedVersion();
+        if (updateReady || r.updated || (pinned && runningVersion && pinned > runningVersion)) {
+          updateReady = true;
+          if (!idle()) return 'busy';
+          setTimeout(() => location.reload(), 800);
+          return 'updating';
+        }
+        return 'latest';
+      };
+
+      // iPhone のホーム画面アプリは閉じずに裏へ回すことが多く、開き直さないと新しい版を取りに行かない。
+      // 前面に戻ったときにも確かめる（30 秒に 1 回まで）
+      const RECHECK_MS = 30 * 1000;
+      let lastCheck = Date.now();
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden || !booted) return;
+        resumedAt = Date.now();
+        if (updateReady && idle()) {
+          location.reload();
+          return;
+        }
+        if (Date.now() - lastCheck < RECHECK_MS) return;
+        lastCheck = Date.now();
+        appState().then((state) => {
+          if (state === 'bad') return confirmed(appState).then((again) => {
+            if (again === 'bad') tamper('アプリのファイルが署名と違います');
+          });
+        });
+        navigator.serviceWorker.getRegistration('/').then((reg) => reg && reg.update()).catch(() => {});
+      });
+
+      const confirmed = async (probe) => {
+        for (let i = 0; i < 3; i++) {
+          const state = await probe();
+          if (state !== 'bad') return state;
+          if (i < 2) await sleep(2000);
+        }
+        return 'bad';
+      };
+
+      const within = (promise, ms) => Promise.race([promise, sleep(ms).then(() => 'unknown')]);
+
+      navigator.serviceWorker.getRegistrations().then((list) => list.forEach((r) => {
+        const w = r.active || r.waiting || r.installing;
+        if (w && /flutter_service_worker/.test(w.scriptURL)) r.unregister();
+      })).catch(() => {});
+
+      navigator.serviceWorker.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'kagi-tamper') tamper(e.data.reason);
+        if (e.data && e.data.type === 'kagi-updated') offerUpdate();
+      });
+
+      const watchWorker = () => confirmed(workerState).then((state) => {
+        if (state === 'bad') tamper('見張り役（share-sw.js）が署名と違います');
+      });
+
+      navigator.serviceWorker.register('/share-sw.js', { scope: '/' }).then(async (reg) => {
+        const hadWorker = !!reg.active;
+        reg.addEventListener('updatefound', () => { if (hadWorker) watchWorker(); });
+        if (hadWorker && navigator.serviceWorker.controller) {
+          const [worker, app] = await Promise.all([
+            within(workerState(), 4000),
+            within(appState(), 4000),
+          ]);
+          if (worker === 'bad') await watchWorker();
+          if (app === 'bad' && (await confirmed(appState)) === 'bad') await tamper('アプリのファイルが署名と違います');
+        }
+        runningVersion = await pinnedVersion();
+        window.__kagiVersion = runningVersion;
+        if (!runningVersion) {
+          release().then((r) => {
+            if (r.body && !runningVersion) window.__kagiVersion = runningVersion = r.body.version;
+          }).catch(() => {});
+        }
+        boot();
+        reg.update().catch(() => {});
+      }).catch(boot);
+    })();
+  </script>
+</body>
+</html>

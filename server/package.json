@@ -1,0 +1,39 @@
+{
+  "name": "kagi-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "E2E暗号化メモ/カレンダー/動画アプリのバックエンド（実行時の依存パッケージ 0。開発用に型チェックだけ使う）",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "npm run typecheck && node tools/smoke.js && node tools/smoke-recovery.js && node tools/admin-check.js && node tools/limits-check.js && node tools/pages-check.js && node --test tools/security-check.js tools/mail-cleanup-check.js tools/padding-check.js tools/store-crypt-check.js tools/pow-check.js tools/admin-extra-check.js tools/hardening-check.js",
+    "smoke": "node tools/smoke.js",
+    "smoke:recovery": "node tools/smoke-recovery.js",
+    "fixture": "node tools/make-fixture.js",
+    "check:share": "node tools/share-check.js",
+    "audit": "node tools/privacy-audit.js",
+    "reset": "node tools/reset.js",
+    "reset:tests": "node tools/reset.js --tests",
+    "check:app": "node tools/app-check.js",
+    "build:web": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-web.ps1",
+    "build:apk": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-apk.ps1",
+    "build:apk:security": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-apk.ps1 -Security",
+    "check:admin": "node tools/admin-check.js",
+    "check:security": "node --test tools/security-check.js",
+    "check:guard": "node tools/guard-check.js",
+    "check:passkey": "node tools/passkey-check.js",
+    "typecheck": "tsc -p tsconfig.json",
+    "check:limits": "node tools/limits-check.js",
+    "mail:test": "node tools/mail-test.js",
+    "check:pages": "node tools/pages-check.js",
+    "check:deps": "node tools/deps-check.js --print"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.0",
+    "typescript": "^5.9.3"
+  }
+}

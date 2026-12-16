@@ -1,0 +1,29 @@
+  :root {
+    --bg: #0e1116; --panel: #171b23; --panel-2: #1f2430; --line: #2b3240;
+    --text: #e8ecf3; --muted: #97a1b3;
+    --ok: #3ddc97; --warn: #ffb648; --danger: #ff6b6b;
+    --font: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Segoe UI", Meiryo, sans-serif;
+    --ring: 3px solid var(--accent, #5b8cff);
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f4f6fa; --panel: #fff; --panel-2: #edf1f7; --line: #d5dce7;
+      --text: #172033; --muted: #46556c;
+      --ok: #127747; --warn: #8a5800; --danger: #ba303b;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font-family: var(--font); }
+  img, video { max-width: 100%; }
+  .hidden { display: none !important; }
+  :is(a, button, input, select, textarea, summary):focus-visible { outline: var(--ring); outline-offset: 2px; }
+  @keyframes kagi-reveal { from { opacity: .01; transform: translateY(14px); } }
+  @keyframes kagi-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal { animation: kagi-reveal .5s cubic-bezier(.215, .61, .355, 1) both; }
+    .reveal ~ .reveal { animation-delay: 60ms; }
+    .reveal ~ .reveal ~ .reveal { animation-delay: 120ms; }
+    .reveal ~ .reveal ~ .reveal ~ .reveal { animation-delay: 180ms; }
+  }

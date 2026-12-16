@@ -1,0 +1,14 @@
+[Unit]
+Description=Kagi: keep no logs on the server (empties /var/log every second)
+
+[Service]
+Type=simple
+# 1 秒ごとに空にする（/var/log はメモリの上なので、ディスクは減らない）
+ExecStart=/bin/sh -c 'while :; do /bin/sh /usr/local/lib/kagi/kagi-scrub.sh; sleep 1; done'
+Restart=always
+RestartSec=1
+Nice=10
+CPUQuota=5%
+
+[Install]
+WantedBy=multi-user.target

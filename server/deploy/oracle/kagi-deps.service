@@ -1,0 +1,13 @@
+[Unit]
+Description=Kagi monthly check of components for known security problems (OSV)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=kagi
+Environment=NODE_ENV=production
+Environment=KAGI_HOME=/var/lib/kagi
+WorkingDirectory=/opt/kagi/server
+# 送信用のメールアカウントなど（設定ファイルの暗号化された項目）を読むための鍵
+LoadCredential=store-key:/etc/kagi/store.key
+ExecStart=/usr/local/bin/node /opt/kagi/server/tools/deps-check.js

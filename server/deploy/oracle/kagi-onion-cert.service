@@ -1,0 +1,7 @@
+[Unit]
+Description=Kagi: renew the .onion https certificate (same key)
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /usr/local/lib/kagi/kagi-onion-cert.sh
+Nice=10

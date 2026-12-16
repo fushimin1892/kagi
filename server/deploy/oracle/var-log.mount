@@ -1,0 +1,16 @@
+# Kagi: 記録の置き場所（/var/log）をメモリの上だけにする。ディスクには一切書かれず、再起動で消える。
+# 中身は kagi-scrub が 1 分ごとに空にする
+[Unit]
+Description=Kagi: keep /var/log in memory only
+DefaultDependencies=no
+Conflicts=umount.target
+Before=local-fs.target umount.target
+
+[Mount]
+What=tmpfs
+Where=/var/log
+Type=tmpfs
+Options=mode=0755,nosuid,nodev,noexec,noatime,size=64m
+
+[Install]
+WantedBy=local-fs.target

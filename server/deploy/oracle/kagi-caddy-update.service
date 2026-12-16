@@ -1,0 +1,8 @@
+[Unit]
+Description=Kagi: update Caddy from the official releases
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /usr/local/lib/kagi/caddy-update.sh

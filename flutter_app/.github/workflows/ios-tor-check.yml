@@ -1,0 +1,56 @@
+# iPhone のシミュレーターで、Tor と証明書の固定が動くかを 1 段ずつ確かめる（結果は KAGI-STEP の行）
+name: iPhone 版の Tor を確かめる
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tor-check:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+
+      - name: Snowflake の部品（IPtProxy 5.7.0）を取ってくる
+        run: |
+          git clone --quiet --depth 1 --branch 5.7.0 --filter=blob:none --sparse https://github.com/tladesignz/IPtProxy.git "$RUNNER_TEMP/ipt"
+          cd "$RUNNER_TEMP/ipt"
+          test "$(git rev-parse HEAD)" = "46552b8422a200e3e69aa3686b6278be945138a5"
+          git sparse-checkout set IPtProxy.xcframework
+          cp -R IPtProxy.xcframework "$GITHUB_WORKSPACE/ios/IPtProxyLocal/"
+
+      - name: 部品をそろえる
+        run: flutter pub get
+
+      - name: シミュレーターを起動する
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Tor を確かめる
+        run: |
+          flutter test integration_test/ios_tor_test.dart -d "$UDID" --dart-define=KAGI_SERVER=https://videoplz.duckdns.org 2>&1 | tee tor-check.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Snowflake（ブリッジ）だけで Tor を確かめる
+        if: always()
+        run: |
+          xcrun simctl uninstall "$UDID" com.kagi.kagi || true
+          flutter test integration_test/ios_tor_test.dart -d "$UDID" --dart-define=KAGI_SERVER=https://videoplz.duckdns.org --dart-define=KAGI_TEST_BRIDGES=true 2>&1 | tee -a tor-check.log
+          exit ${PIPESTATUS[0]}
+
+      - name: 結果
+        if: always()
+        run: |
+          grep -a "KAGI-" tor-check.log || true
+          xcrun simctl spawn "$UDID" log show --last 15m --predicate 'process == "Runner"' --style compact 2>/dev/null | grep -ai "tor\|error" | tail -80 || true

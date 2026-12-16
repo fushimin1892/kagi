@@ -1,0 +1,13 @@
+[Unit]
+Description=Kagi health check (public URL, certificate)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=kagi
+Environment=NODE_ENV=production
+Environment=KAGI_HOME=/var/lib/kagi
+# 送信用のメールアカウントなど（設定ファイルの暗号化された項目）を読むための鍵
+LoadCredential=store-key:/etc/kagi/store.key
+WorkingDirectory=/opt/kagi/server
+ExecStart=/usr/local/bin/node /opt/kagi/server/tools/health-watch.js

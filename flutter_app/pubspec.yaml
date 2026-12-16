@@ -1,0 +1,62 @@
+name: kagi
+description: "Kagi"
+publish_to: 'none'
+
+version: 1.0.0+14
+
+environment:
+  sdk: ^3.13.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+
+  cryptography: ^2.9.0
+  http: ^1.6.0
+  flutter_secure_storage: ^11.2.0
+  path_provider: ^2.1.6
+  image_picker: ^1.2.3
+  video_player: ^2.14.0
+  web: ^1.1.1
+  image: ^4.12.0
+  url_launcher: ^6.3.3
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  # テストで時計を進める（テスト用だけ。アプリには入らない）
+  fake_async: ^1.3.3
+
+  flutter_lints: ^6.0.0
+  path_provider_platform_interface: ^2.1.3
+  plugin_platform_interface: ^2.1.8
+
+flutter:
+
+  uses-material-design: true
+
+  # PIN の画面の上に出すアプリのアイコン（web/icons/Icon-192.png と同じ）
+  assets:
+    - assets/brand/app-icon.png
+
+  # PIN の画面の字体（管理画面と同じ太さにするため）。Noto Sans JP（OFL）から、PIN の画面で使う文字だけを切り出したもの。
+  # ライセンスは assets/fonts/NotoSansJP-OFL.txt（web/vendor にも同じものを置く）
+  fonts:
+    - family: KagiPin
+      fonts:
+        - asset: assets/fonts/KagiPin-400Regular.ttf
+          weight: 400
+        - asset: assets/fonts/KagiPin-500Medium.ttf
+          weight: 500
+        - asset: assets/fonts/KagiPin-600SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/KagiPin-700Bold.ttf
+          weight: 700
+        - asset: assets/fonts/KagiPin-800ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/KagiPin-900Black.ttf
+          weight: 900
+

@@ -1,0 +1,203 @@
+{
+  "note": "src/crypto.js から生成。Dart 版はこれを再現できること。",
+  "base64": [
+    {
+      "bytesHex": "",
+      "base64": ""
+    },
+    {
+      "bytesHex": "00",
+      "base64": "AA=="
+    },
+    {
+      "bytesHex": "ff0080",
+      "base64": "/wCA"
+    },
+    {
+      "bytesHex": "0102",
+      "base64": "AQI="
+    },
+    {
+      "bytesHex": "fbffbe",
+      "base64": "+/++"
+    }
+  ],
+  "base64Url": {
+    "bytesHex": "fbffbe",
+    "value": "-_--"
+  },
+  "utf8": [
+    {
+      "text": "",
+      "hex": ""
+    },
+    {
+      "text": "hello",
+      "hex": "68656c6c6f"
+    },
+    {
+      "text": "日本語のメモ",
+      "hex": "e697a5e69cace8aa9ee381aee383a1e383a2"
+    },
+    {
+      "text": "絵文字🔐と改行\nタブ\t",
+      "hex": "e7b5b5e69687e5ad97f09f9490e381a8e694b9e8a18c0ae382bfe3839609"
+    }
+  ],
+  "emailSalt": {
+    "email": "Test.User@Example.COM",
+    "hex": "11e394303e00747a5288cf979e5f2361871a88b0b78edcb29b0fac24af95441c"
+  },
+  "accountKeys": {
+    "email": "Test.User@Example.COM",
+    "password": "パスワード-Test-42!",
+    "iterations": 2000,
+    "authKey": "zlx6UGa2IRiNOi1HT5TX8rNYH57bXE8uFeJhYsy4pFw=",
+    "masterKeyHex": "eae284fe276db7583c83e85c81ffac0187895bdafb0522b46164dbcb6d784cdd"
+  },
+  "shareKey": {
+    "password": "共有パス",
+    "secret": "AbCdEf-_1234567890xyz",
+    "saltHex": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+    "iterations": 1500,
+    "hex": "6b0015ba86e005e77dd0b2513909d221ee1a68a1f3e12a8f26077f9463a07d86"
+  },
+  "pinKey": {
+    "pin": "4821",
+    "saltHex": "00112233445566778899aabbccddeeff",
+    "iterations": 1200,
+    "hex": "9b6a4aa59d2ea61f6f6514858b7f8917c9b985a48f2e1dc02deb4c6230e3166c"
+  },
+  "aesGcm": {
+    "keyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "iv": "oKGio6Slpqeoqaqr",
+    "plainHex": "e381b2e381bfe381a4e381aee383a1e383a2e69cace69687207769746820617363696920616e6420f09f9490",
+    "ct": "BZnOzsR04T7GhgZ95PlhPfMOv4w+UdTrvHlP8heLFHKxHy7fzkw3Ha8DkFjDfsUijyXJiB1ma81+Xk9U"
+  },
+  "chunkNonce": [
+    {
+      "index": 0,
+      "hex": "c1c2c3c4c5c6c7c800000000"
+    },
+    {
+      "index": 1,
+      "hex": "c1c2c3c4c5c6c7c800000001"
+    },
+    {
+      "index": 258,
+      "hex": "c1c2c3c4c5c6c7c800000102"
+    },
+    {
+      "index": 70000,
+      "hex": "c1c2c3c4c5c6c7c800011170"
+    }
+  ],
+  "encryptChunk": {
+    "fileKeyHex": "2f2e2d2c2b2a292827262524232221201f1e1d1c1b1a19181716151413121110",
+    "fileNonceHex": "c1c2c3c4c5c6c7c8",
+    "plainHex": "030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920",
+    "chunks": [
+      {
+        "index": 0,
+        "cipherHex": "a35824bee8910efa56ddb5870c60a288c8d2781a7e51b0bf7552632e4d35a11aaa71dd9dcbf9b361bef0524cb75c8afc62233d2bba8001a2bbd37fadf1450707d6546361724cd0cf66d8e3c73868c8984b9bedd9d139ab983149ec479c787958438ec0cf284eeac3cd3402a7951f9519fdd3f20283f96ffbfa0f1af73d14bde4b780dad77ce8d6a3ba0c26a94b09a3d62ce0ccbfd9afaff1f9f5613616d08f620b8179b1b028e0acf4528ca0c6b89244b2b66f6f39a47384bea9b1fb1e172037d36d68c914336cbf2cb2dcd0c944b872e161a1d9510479d8538a3a591aa7b6d569ea7ce7b657dc489d3b0e77a8deea40d8e43b97586e97e3e2d4511a1c3ebfcee496a25f51e15c6036e34b2f84e352c3c6898014e9b1b753f6f05346f7c4a9ee88dab1e325cc4c29a3cdbe3f4e5c8bfaa12aafa84860e2d9f38551e8dc274427fd638a5f09155a9e440c2721f1ba0c2f4e0b6ed9ab7aadd562cc1385e7d8924e49cbe39c575853295f92391e2510b1a8baa2a97ce638e365c1e9d2b1228c414606d54ba2b6e3f76e599dc41b35aa5c1022213bd1e7020f97832f24fa3d723dce77214c7cdc6fe6efac73fb0d8a3ccd1c912da43fc41f1e38cb0f5788d9afa02c2d4a7fa08e31eb1622687a0aeeba39db7375d708cd7066f44901e1859338c1bf97f0580eecfd5c974240a454c275ebe739a5a7947473fe3abe0e5ae8bba6e9a3470ce0db610b758add071b44f4610ccd6411fd423694a744177af57295ea0ee4931fd7380dcada2db2e5ba68f5abe253bd0eadc7fd0ab16eb45d5f14c4d6ec5ef4f5a6866ebda73e70676fa77f1e106e731a93de0f8ed37f9477b67bdaa7215f43dd5a60447d34bd37781490f87feecfa82474e7bf466ccede50becb4665ade2a266ebf790bf16e9a810a9e263edb7330cf16904bec1e4f7a6a072a7ba7e79754d202103ddffb2af12bc07ed8340b154dce745b2a52794d548d5f4b33c77f333ebd1e3237102d509a639610a"
+      },
+      {
+        "index": 1,
+        "cipherHex": "339cdd2c3e78339e789a1f19f7e9fb3cc6a3f2238cd7ca7e944ac419901408a25896bde50051571f9fd296c4a6e131dc3921b73eff9d424fb86af6b00936383a70e5ffae16469b304e5fe4116549a761e35a891dc4cbb2415897528f1a5f66529cb5838a541b21abe686a43777c4bf67782a1f5fa528b06c593d911e59f10f13c2b5964626f4cde2b3c4941413e27b9873f4e21f8d41dcbef37e6312873a2ae5de8cbdad6b315e5ff70803cf9254001132de47b3b115889c3745b024ab9d462d41f90de908b6814c5f398f30e20cf9fd119a38a0bd09397b8ea534db56634ec6153558ef14e2410620060d0a1ed60fba436cbb4ae44aaa6bd9279a0b4dbe05a1848de6fed5e10f0e0b406a593bc1494d6f876aa63986b9db515b87bb18a28f16b3824a91addfbc1e9b9c0b25c3fdc8b702dbce96770159f0f84ed73e0126d33e35179c970c5cdb128e9dd4faa7514679089218f90203111a69dfe30cd51efe43c8fa71e4f8a6af4268b6173f737001624e7e1bac8e86c11bb4ff6008da0c8e4f132810cc1e556ddd835a63acb4f3a79c507637399940f9cfd182cb4d37612d5ed7ba456c47b917a2137a5581313b9ad2f3114b5a65357fb225d73a14c7ae579c93763b98b1548d663b8a58ce48323f366d31da4c5e183b8c4202147bfb260d145e41715d33843bdc55a28fc299acb10e8ba02b2ea87040068383f2e9ab1df2de5fbcfe48e0650d99526f9e4ebf77c36aad9f37e524878c1af2e6ba27a68bbca0d55314eb449b967470cbb8e8013bb03318a50b40ac0db21e7a14291a09aa62c0c88253c70ba6c02224bca9e9ca9e274f858f495b1094eacbe225fcf7ef83d134aa866ead479fa1fe759e6c7ea92f575482319a4c8cbe771b05d66f45207d0e41aa4078cf39dbf8061402fbd3ce542122ef7bc0f12a91ea756cfe9d02610ac922c9e12a651d1497a831a4a8e638c9e36104e86877e5c4233d3a0ca502613eefdf9d9118d270c1937b85e56257"
+      },
+      {
+        "index": 5,
+        "cipherHex": "c277e36b4707b0642839a1a7e5a022b3cc738a2d717f08dee2702c47cb07a98de6e055ce7883f43f1e6e004739af7c13e029c027327e6f220595eb81d578bc280e5eba24656d4d650a8745c3bdf64dd5af24da0b268ac39e71f69e65237383aa6648f49150173eb0c1926b7ca7305d47defad0b0adee1db0c607735688b3e3b55ceec92b04f85fdab8b320a78524c5ad56b280d7e0796ac57f3bfa51a3777b34c2f6d77c3cdd6fc70e16242587000c27cbf0153223c4b53df1c4cf3960a52d55305ad865ff459e8d2ec21719f486f74bd8ce9eb0b881827fc1d22aad24271489427a5b8e4c995dd94513787682939592f3b4734f37fa04b1d376e7967cb099d39b3c6baf0612f12e59745d30e2b287cbcdefc6a9e3df96ae37cbf89db30bafe99f77760c5e3e6e0ecdee924a1915957ace0222a24d7cff6417baeb91038376eef148c807327b5aa595f36c1b2556fc6942f15c598da1c68d3c8ec533d05604134b5f2ee8a7845bacc2f0d8b3dd9a2968196e8c69f37d126bbd92903491ddeded20e300fc8d56fb63b99c1d73feee89981e87560cb7c3e7d1396b18323aec81490504d0039c4f1454114621ad2accd949d0e2449ed8881757ff843c2c0dcb5ff95906a94afe495510da2a1134427c3d82ab0ede321d9946b99b4bf0ed31f28ec619d16506c141345cc80e32b8334d9ae46e4ddc16352aadae6a1bd0cfb519ab6182a873476e3cd6347267d87f304a3f7879647d0124b7f940ac7ebf944844736a23588b062829833ed5c18c1bfc1b88f2d995dad1143b20c3d11a88b515db5dad321ce3affc42c458e7048b73a615a1e682cb21e9144e083b83a4cbeb1edfbd3bf81e3d85725d9680abc2a7c733ab93c9e9e00305f14599f87bf73da291efa5eb9d3d4a47c08ef0cd8d221608ad56b64a31305619e3c2633da897db4ed8aa2e9b9a6b3e15819d8e655c2ed5d091367e739d28a59efc5f46fbc752e1cef17b766a7c0bb2f39c9683f0c8d25862"
+      }
+    ]
+  },
+  "encryptedSize": [
+    {
+      "totalSize": 0,
+      "chunkSize": 1024,
+      "expect": 0
+    },
+    {
+      "totalSize": 1,
+      "chunkSize": 1024,
+      "expect": 17
+    },
+    {
+      "totalSize": 1024,
+      "chunkSize": 1024,
+      "expect": 1040
+    },
+    {
+      "totalSize": 2801,
+      "chunkSize": 1024,
+      "expect": 2849
+    }
+  ],
+  "recoveryNormalize": [
+    {
+      "input": "abcd-efgh",
+      "expect": "ABCDEFGH"
+    },
+    {
+      "input": "01 89",
+      "expect": "OIBG"
+    },
+    {
+      "input": "ZZZZ zzzz",
+      "expect": "ZZZZZZZZ"
+    },
+    {
+      "input": "A1B8-C0D9!!",
+      "expect": "AIBBCODG"
+    },
+    {
+      "input": "",
+      "expect": ""
+    }
+  ],
+  "recoveryFormat": {
+    "input": "K7QW-2M4Z-B9XT-A3FH-5NRU-6JYP-C8LD-E2VS",
+    "normalized": "K7QW2M4ZBGXTA3FH5NRU6JYPCBLDE2VS",
+    "formatted": "K7QW-2M4Z-BGXT-A3FH-5NRU-6JYP-CBLD-E2VS"
+  },
+  "recoverySalt": {
+    "email": "Test.User@Example.COM",
+    "hex": "cc25392843fc546fc489d0dfd3e33bece3d679b3d10adf95d381648d13bf8b7a"
+  },
+  "recoveryKeys": {
+    "email": "Test.User@Example.COM",
+    "code": "K7QW-2M4Z-B9XT-A3FH-5NRU-6JYP-C8LD-E2VS",
+    "iterations": 1800,
+    "authKey": "119Iv3+xo5dRecoerB+zuEkljRq/My0r1+bDNYfAUd4=",
+    "wrapKeyHex": "f18854735fb4434bb7a99634dbd4156b408b38ce5cdcd23e07cdc5d3f2b93a5b"
+  },
+  "chunkRange": [
+    {
+      "index": 0,
+      "chunkSize": 1024,
+      "totalSize": 2801,
+      "start": 0,
+      "length": 1040,
+      "plainLen": 1024,
+      "chunks": 3
+    },
+    {
+      "index": 1,
+      "chunkSize": 1024,
+      "totalSize": 2801,
+      "start": 1040,
+      "length": 1040,
+      "plainLen": 1024,
+      "chunks": 3
+    },
+    {
+      "index": 2,
+      "chunkSize": 1024,
+      "totalSize": 2801,
+      "start": 2080,
+      "length": 769,
+      "plainLen": 753,
+      "chunks": 3
+    }
+  ]
+}

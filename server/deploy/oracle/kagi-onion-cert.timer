@@ -1,0 +1,10 @@
+[Unit]
+Description=Kagi: check the .onion https certificate monthly
+
+[Timer]
+OnBootSec=10min
+OnCalendar=monthly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

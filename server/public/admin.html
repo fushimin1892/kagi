@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Kagi サーバーの管理者アプリ">
+<meta name="theme-color" content="#F3F5F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0E14" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kagi 管理">
+<link rel="apple-touch-icon" href="/admin-icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/admin-icons/icon-192.png">
+<link rel="manifest" href="/admin-manifest.json">
+<title>Kagi 管理</title>
+<meta name="color-scheme" content="dark light">
+<script src="/admin-theme.js"></script>
+<script src="/motion.js" defer></script>
+<style>
+{{> kagi-base.css}}
+  /* 利用者のアプリ（lib/src/theme.dart の KagiColors）と同じ色・角の丸み・文字の大きさ */
+  :root {
+    --bg: #0B0E14; --panel: #151A23; --panel-2: #1C222D; --panel-3: #252C39; --line: #2E3747;
+    --text: #E8ECF3; --muted: #A6B0C0; --faint: #98A3B6;
+    --accent: #7FA6FF; --accent-strong: #315FC9; --violet: #AB8AFF;
+    --ok: #3DDC97; --warn: #FFB648; --danger: #FF8383;
+    --grad: linear-gradient(135deg, #3E6FE0, #6A4FD8);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .25);
+    --r-sm: 8px; --r-md: 14px; --r-lg: 18px; --r-xl: 22px;
+    --tabbar: 64px;
+  }
+  /* 表示: 自動（端末に合わせる）/ ライト / ダーク。選んだものは admin-theme.js が data-theme に入れる */
+  :root { color-scheme: dark; }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      color-scheme: light;
+      --bg: #F3F5F9; --panel: #FFFFFF; --panel-2: #EEF1F6; --panel-3: #E3E8F0; --line: #D6DDE8;
+      --text: #172033; --muted: #46556C; --faint: #52617A;
+      --accent: #245BC4; --accent-strong: #245BC4; --violet: #7141C4;
+      --ok: #127747; --warn: #8A5800; --danger: #BA303B;
+      --grad: linear-gradient(135deg, #245BC4, #5B3FC0);
+      --shadow: 0 1px 2px rgba(23, 32, 51, .05);
+    }
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #F3F5F9; --panel: #FFFFFF; --panel-2: #EEF1F6; --panel-3: #E3E8F0; --line: #D6DDE8;
+      --text: #172033; --muted: #46556C; --faint: #52617A;
+      --accent: #245BC4; --accent-strong: #245BC4; --violet: #7141C4;
+      --ok: #127747; --warn: #8A5800; --danger: #BA303B;
+      --grad: linear-gradient(135deg, #245BC4, #5B3FC0);
+      --shadow: 0 1px 2px rgba(23, 32, 51, .05);
+  }
+  html { touch-action: pan-x pan-y; }
+  body { font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px calc(var(--tabbar) + 32px + env(safe-area-inset-bottom)); }
+  .wrap.no-tabs { padding-bottom: 48px; }
+
+  /* 見出し（アプリの「動画 2 本」と同じ形） */
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 4px 2px 16px; min-height: 48px; }
+  .top h1 { font-size: 28px; font-weight: 800; letter-spacing: -.3px; line-height: 1.2; margin: 0; }
+  .top .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .chip-btn { border: 1px solid var(--line); background: var(--panel); color: var(--accent); border-radius: 999px;
+    padding: 6px 14px; font: inherit; font-size: 13px; min-height: 36px; cursor: pointer; }
+
+  h2 { font-size: 16px; font-weight: 650; margin: 0 0 10px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px; margin-bottom: 12px; box-shadow: var(--shadow); }
+  .card.warn { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); background: color-mix(in srgb, var(--warn) 8%, var(--panel)); }
+  .card.warn h2 { color: var(--warn); }
+  .card.bad { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); background: color-mix(in srgb, var(--danger) 8%, var(--panel)); }
+  .card.bad h2 { color: var(--danger); }
+  .note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  details.more { margin-top: 10px; }
+  details.more summary { color: var(--accent); font-size: 13px; cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; }
+  details.more summary::-webkit-details-marker { display: none; }
+  details.more summary::after { content: '›'; transition: transform .2s; }
+  details.more[open] summary::after { transform: rotate(90deg); }
+  details.more p { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+
+  /* 数字のタイル */
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (max-width: 559px) { .grid > .stat:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+  @media (min-width: 560px) { .grid { grid-template-columns: repeat(3, 1fr); } .grid > .stat:last-child:nth-child(3n+2) { grid-column: span 2; } }
+  .stat { background: var(--panel-2); border-radius: var(--r-md); padding: 12px 14px; }
+  .stat b { display: block; font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -.2px; }
+  .stat span { color: var(--muted); font-size: 12px; }
+
+  /* 一覧の行（アプリの動画カードと同じ） */
+  .item { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 16px; margin-top: 10px; box-shadow: var(--shadow); }
+  .item .title { font-weight: 650; word-break: break-all; }
+  .item dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; margin: 10px 0; font-size: 13px; }
+  .item dt { color: var(--muted); }
+  .item dd { margin: 0; font-variant-numeric: tabular-nums; word-break: break-all; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); margin: 6px 6px 0 0; }
+  .pill.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, var(--panel)); border-color: transparent; }
+  .pill.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--panel)); border-color: transparent; }
+  .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 18px 0 6px; }
+
+  /* ボタン（主ボタンはアプリと同じ青のグラデーション） */
+  button { font: inherit; min-height: 48px; padding: 10px 16px; border-radius: var(--r-md); cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-weight: 600; transition: transform .08s, filter .15s; }
+  button:active { transform: scale(.98); }
+  button.primary { background: var(--grad); border: none; color: #fff; box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--accent-strong) 70%, transparent); }
+  button.primary:hover { filter: brightness(1.06); }
+  button.danger { color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, var(--panel)); border-color: color-mix(in srgb, var(--danger) 30%, var(--line)); }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .stack { display: grid; gap: 8px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .actions button { flex: 1; min-width: 130px; }
+  label, .label { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+  input { font: inherit; font-size: 16px; width: 100%; min-height: 48px; padding: 10px 14px; border-radius: var(--r-md); border: 1px solid var(--line);
+    background: var(--panel-2); color: var(--text); }
+  input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  input.masked:not(.shown) { -webkit-text-security: disc; }
+  .linkish { background: none; border: none; color: var(--accent); font-weight: 500; min-height: 40px; margin-top: 6px; font-size: 14px; }
+  .center { text-align: center; }
+
+  /* 知らせ（アプリの上に出る帯と同じ形） */
+  /* 知らせは画面の上に浮かべる（流れの中に置くと、出たり消えたりするたびに下の画面が動くため） */
+  .msg { display: none; position: fixed; z-index: 30; left: 50%; transform: translateX(-50%);
+    top: max(12px, env(safe-area-inset-top)); width: min(688px, calc(100% - 32px));
+    padding: 12px 16px; border-radius: var(--r-md); font-size: 14px;
+    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .35); cursor: pointer; }
+  .msg.show { display: block; }
+  .msg.error { background: color-mix(in srgb, var(--danger) 14%, var(--panel)); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--line)); }
+  .msg.ok { background: color-mix(in srgb, var(--ok) 14%, var(--panel)); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 30%, var(--line)); }
+
+  /* ログイン（アプリのログイン画面と同じく、真ん中にまとめる） */
+  .gate { max-width: 420px; margin: 8vh auto 0; }
+  .brand { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 22px; }
+  .brand img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 8px 24px -10px rgba(36, 91, 196, .6); }
+  .brand b { font-size: 24px; font-weight: 800; letter-spacing: -.2px; }
+  .brand span { color: var(--muted); font-size: 13px; }
+  @font-face { font-family: 'KagiPin'; src: url('/admin-fonts/KagiPin-400Regular.ttf') format('truetype'); font-weight: 400; font-display: block; }
+  @font-face { font-family: 'KagiPin'; src: url('/admin-fonts/KagiPin-500Medium.ttf') format('truetype'); font-weight: 500; font-display: block; }
+  @font-face { font-family: 'KagiPin'; src: url('/admin-fonts/KagiPin-600SemiBold.ttf') format('truetype'); font-weight: 600; font-display: block; }
+  @font-face { font-family: 'KagiPin'; src: url('/admin-fonts/KagiPin-700Bold.ttf') format('truetype'); font-weight: 700; font-display: block; }
+  @font-face { font-family: 'KagiPin'; src: url('/admin-fonts/KagiPin-800ExtraBold.ttf') format('truetype'); font-weight: 800; font-display: block; }
+  @font-face { font-family: 'KagiPin'; src: url('/admin-fonts/KagiPin-900Black.ttf') format('truetype'); font-weight: 900; font-display: block; }
+  /* PIN の画面は、利用者のアプリと同じ字体（Noto Sans JP から切り出した KagiPin）・同じ太さにする */
+  .brand, #pinGate { font-family: 'KagiPin', var(--font); }
+  /* 行の高さを固定して、字体の読み込みの前後で下が動かないようにする（利用者のアプリも同じ値） */
+  .brand { gap: 0; }
+  .brand img { margin-bottom: 10px; }
+  .brand b { font-weight: 900; height: 32px; line-height: 32px; }
+  .brand span { font-weight: 500; height: 20px; line-height: 20px; margin-top: 6px; }
+  #pinGate h2 { font-size: 16px; font-weight: 800; height: 24px; line-height: 24px; margin: 0; }
+  /* 説明と、間違えたときの知らせは同じ場所に出す。2 行分の高さを常に取っておき、キーの位置を動かさない */
+  #pinGate .pin-note { min-height: 41px; margin: 10px 0 0; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; line-height: 1.55; font-weight: 500; color: var(--muted); }
+  #pinGate .pin-note.error { color: var(--danger); font-weight: 700; }
+  #pinGate .linkish { font-weight: 600; font-size: 14px; }
+  .pin-dots { display: flex; justify-content: center; gap: 14px; margin: 18px 0 8px; min-height: 16px; }
+  .pin-dots span { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--faint); }
+  .pin-dots span.on { background: var(--accent); border-color: var(--accent); }
+  .pin-dots.error span { border-color: var(--danger); }
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 300px; margin: 12px auto 0; }
+  .keypad button { min-height: 64px; font-size: 24px; font-weight: 800; border-radius: var(--r-lg); background: var(--panel-2); border: none; color: var(--text); }
+  .keypad button svg { width: 24px; height: 24px; fill: currentColor; display: block; margin: 0 auto; }
+  .keypad button.ok { font-size: 16px; font-weight: 800; background: var(--grad); color: #fff; }
+
+  /* 下のタブ（アプリと同じ） */
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--panel); border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom); }
+  .tabbar .in { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); height: var(--tabbar); }
+  .tabbar button { background: none; border: none; border-radius: 0; min-height: 0; padding: 6px 0; display: grid; justify-items: center; align-content: center; gap: 4px;
+    color: var(--muted); font-size: 12px; font-weight: 500; }
+  .tabbar button:active { transform: none; }
+  .tabbar .ic { width: 56px; height: 30px; border-radius: 999px; display: grid; place-items: center; transition: background .2s; }
+  .tabbar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tabbar button[aria-current="page"] { color: var(--accent); font-weight: 700; }
+  .tabbar button[aria-current="page"] .ic { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+  .tabbar .dot { position: relative; }
+  .tabbar .dot::after { content: ''; position: absolute; top: 2px; right: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+
+  /* サービスの状態 */
+  .status-head { display: flex; gap: 14px; align-items: center; }
+  .status-icon { flex: none; width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; font-size: 24px; font-weight: 800; color: #fff; }
+  .status-icon.ok { background: linear-gradient(135deg, #1FA971, #3DDC97); }
+  .status-icon.warn { background: linear-gradient(135deg, #D98A0B, #FFB648); }
+  .status-icon.bad { background: linear-gradient(135deg, #C2333F, #FF6B6B); }
+  .status-head h2 { margin: 0; font-size: 18px; }
+  .status-head .note { margin: 2px 0 0; }
+  .checks { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 2px; }
+  .checks li { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-top: 1px solid var(--line); }
+  .checks li:first-child { border-top: none; }
+  .checks .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--faint); }
+  .checks .ok .dot { background: var(--ok); }
+  .checks .warn .dot { background: var(--warn); }
+  .checks .bad .dot { background: var(--danger); }
+  .checks .what { flex: 1; min-width: 0; }
+  .checks .what b { display: block; font-size: 14px; font-weight: 600; }
+  .checks .what span { color: var(--muted); font-size: 12.5px; }
+  .checks .go { background: none; border: none; color: var(--accent); min-height: 36px; padding: 4px 6px; font-size: 13px; font-weight: 600; }
+
+  /* 使っている量の棒 */
+  .meter + .meter { margin-top: 14px; }
+  .meter .line { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; }
+  .meter .line span { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bar { height: 8px; border-radius: 999px; background: var(--panel-3); margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 999px; background: var(--grad); transition: width .4s; }
+  .bar.warn i { background: var(--warn); }
+  .bar.bad i { background: var(--danger); }
+
+  /* 件数のタイル（アイコンつき） */
+  .stat .ico { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; margin-bottom: 8px;
+    background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+  .stat .ico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* 一覧の行（利用者・共有リンク） */
+  .list { margin-top: 6px; }
+  .li { display: flex; gap: 12px; align-items: flex-start; padding: 14px 2px; border-top: 1px solid var(--line); }
+  .li:first-child { border-top: none; }
+  .avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; background: var(--grad); }
+  .avatar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .li .body { flex: 1; min-width: 0; }
+  .li .title { font-weight: 650; word-break: break-all; }
+  .li .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .li .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  button.sm { min-height: 36px; padding: 6px 12px; font-size: 13px; border-radius: 10px; }
+  .count { color: var(--muted); font-weight: 500; font-size: 14px; margin-left: 6px; }
+
+  /* 表示の切り替え（アプリと同じ、見本つきの 3 枚） */
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .mode { min-height: 0; padding: 0; border: 2px solid var(--line); border-radius: var(--r-md); background: none; overflow: hidden; display: grid; text-align: center; }
+  .mode[aria-pressed="true"] { border-color: var(--accent); }
+  .mode .pv { height: 74px; position: relative; overflow: hidden; }
+  .mode .pv .half { position: absolute; inset: 0; padding: 9px 10px; }
+  .mode .pv .half.l { background: #F3F5F9; }
+  .mode .pv .half.d { background: #0B0E14; }
+  .mode .pv.auto .half.d { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+  .mode .pv .c { border-radius: 6px; padding: 6px; display: grid; gap: 4px; }
+  .mode .pv .l .c { background: #fff; border: 1px solid #D6DDE8; }
+  .mode .pv .d .c { background: #151A23; border: 1px solid #2E3747; }
+  .mode .pv .c i { display: block; height: 4px; border-radius: 4px; }
+  .mode .pv .l .c i { background: #D6DDE8; } .mode .pv .d .c i { background: #2E3747; }
+  .mode .pv .c i:first-child { width: 70%; } .mode .pv .c i:last-child { width: 45%; }
+  .mode .pv .a { height: 8px; border-radius: 6px; margin-top: 6px; }
+  .mode .pv .l .a { background: #245BC4; } .mode .pv .d .a { background: #7FA6FF; }
+  .mode .name { padding: 8px 0; font-size: 13.5px; font-weight: 600; color: var(--text); background: var(--panel); border-top: 1px solid var(--line); }
+  .mode[aria-pressed="true"] .name { color: var(--accent); }
+
+  /* カードを開いたり閉じたりする見出し */
+  .card-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; min-height: 0; padding: 0;
+    border: none; background: none; color: inherit; font: inherit; font-weight: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
+  .card-toggle:active { transform: none; }
+  .card-toggle .chev { flex: none; color: var(--faint); font-size: 18px; line-height: 1; transition: transform .2s; transform: rotate(90deg); }
+  section.collapsed .card-toggle .chev { transform: rotate(0deg); }
+  section.collapsed > .card-body { display: none; }
+  section.collapsed > h2 { margin-bottom: 0; }
+
+  /* 回復コード */
+  .rows .rc { margin: 0; padding: 0; border: 0; }
+  .rc h3 { font-size: 14.5px; margin: 0; }
+  .codes { margin: 10px 0 0; padding: 12px 14px 12px 36px; border-radius: var(--r-md); background: var(--panel-2);
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 20px; font: 600 15px/1.4 ui-monospace, "SFMono-Regular", Consolas, monospace; letter-spacing: .06em; }
+  /* たたんだ入力欄（押したときだけ開く） */
+  details.fold > summary { list-style: none; display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--panel-2); font-weight: 600; font-size: 14px; cursor: pointer; }
+  details.fold > summary::-webkit-details-marker { display: none; }
+  details.fold[open] > summary { margin-bottom: 10px; color: var(--muted); }
+  #resetCard details.fold > summary { color: var(--danger); }
+
+  .swatches { display: flex; gap: 12px; flex-wrap: wrap; }
+  .swatches label { cursor: pointer; margin: 0; }
+  .swatches input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; }
+  .swatches span { display: block; width: 38px; height: 38px; border-radius: 50%; border: 3px solid transparent; box-shadow: inset 0 0 0 2px var(--panel); }
+  .swatches input:checked + span { border-color: var(--text); }
+  .swatches input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ===== すっきりした一覧の形（iPhone の設定アプリのように） ===== */
+  .top { align-items: center; margin: 6px 2px 18px; }
+  .top .sub { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 20%, transparent); }
+  .icon-btn { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; display: grid; place-items: center;
+    border: 1px solid var(--line); background: var(--panel); color: var(--muted); }
+  .icon-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .section-label { font-size: 12.5px; font-weight: 600; color: var(--muted); letter-spacing: .04em; margin: 22px 6px 8px; }
+  .section-label .count { font-size: 12.5px; margin-left: 6px; }
+  .tab > .section-label:first-child { margin-top: 4px; }
+  .foot { color: var(--faint); font-size: 12px; line-height: 1.6; margin: 8px 8px 0; }
+  .card.rows { padding: 0; overflow: hidden; margin-bottom: 0; }
+  .section-label { margin-top: 26px !important; } .tab > .section-label:first-child { margin-top: 4px !important; }
+  .card.rows + .foot + .section-label { margin-top: 26px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 54px; position: relative; }
+  .rows .row + .row, .rows .row + .panel + .row, .rows > div + div > .row:first-child, .rows #stats > .row + .row, .rows #users > .li + .li { border-top: 1px solid var(--line); }
+  .row .main { flex: 1; min-width: 0; }
+  .row .t { font-size: 15px; font-weight: 600; line-height: 1.35; }
+  .row .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+  .row .val { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .row .ico { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--accent); }
+  .row .ico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .row-acts { display: flex; gap: 6px; }
+  .btn-sm { min-height: 32px; padding: 4px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; border: none;
+    background: var(--panel-2); color: var(--accent); white-space: nowrap; }
+  .btn-sm.danger { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, var(--panel-2)); }
+  .btn-sm:disabled { opacity: .4; }
+  .panel { padding: 2px 16px 16px; }
+  .panel > .note:first-child { margin-top: 0; }
+  /* オン・オフの切り替え */
+  .switch { flex: none; width: 51px; height: 31px; min-height: 0; padding: 0; border-radius: 999px; border: none; position: relative;
+    background: var(--panel-3); transition: background .2s; }
+  .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, .2); transition: transform .2s; }
+  .switch[aria-checked="true"] { background: var(--ok); }
+  .switch[aria-checked="true"]::after { transform: translateX(20px); }
+  /* サービスの状態 */
+  #statusCard .row.head { padding: 16px; }
+  #statusCard .status-icon { width: 38px; height: 38px; border-radius: 11px; font-size: 19px; }
+  #statusCard .row.head .t { font-size: 16.5px; font-weight: 700; }
+  .checks { margin: 0; gap: 0; }
+  .checks li { padding: 11px 16px; border-top: 1px solid var(--line); gap: 12px; }
+  .checks .dot { width: 22px; height: 22px; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff; }
+  .checks .ok .dot::after { content: '✓'; }
+  .checks .warn .dot::after { content: '!'; }
+  .checks .bad .dot::after { content: '×'; }
+  .checks .none .dot::after { content: '–'; }
+  .checks .what b { font-size: 14.5px; }
+  .checks .go { min-height: 30px; padding: 4px 12px; border-radius: 999px; background: var(--panel-2); font-size: 12.5px; }
+  /* 使っている量 */
+  #meters .meter { padding: 13px 16px; margin: 0; }
+  #meters .meter + .meter { border-top: 1px solid var(--line); }
+  #meters .line b { font-weight: 600; font-size: 15px; }
+  #meters .line span { font-size: 14px; }
+  /* 件数・利用者・共有リンクの行 */
+  #stats { display: block; }
+  .li { padding: 12px 16px; margin: 0; align-items: center; }
+  .li .avatar { width: 36px; height: 36px; font-size: 14px; }
+  .li .title { font-size: 15px; font-weight: 600; }
+  .li .sub { font-size: 12.5px; }
+  .li .acts { margin-top: 10px; }
+  .li .more-btn { flex: none; width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%; border: none; background: var(--panel-2);
+    color: var(--muted); font-size: 18px; line-height: 1; }
+  .tag { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 1px; }
+  .tag.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+  .tag.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+  .rows .empty { margin: 0; padding: 18px 16px; }
+  /* 折りたたみのカード（設定）も行と同じ高さに */
+  section[data-fold] > h2 { margin: 0; }
+  section[data-fold].collapsed { padding-top: 15px; padding-bottom: 15px; }
+
+  /* ===== 色分け: 項目ごとに決まった色のアイコン、状態は 緑=正常 / 黄=注意 / 赤=危険 / 灰=止めている ===== */
+  :root { --c-blue: #3B82F6; --c-purple: #8B5CF6; --c-pink: #EC4899; --c-orange: #F59E0B; --c-green: #10B981; --c-teal: #0EA5A4; --c-red: #EF4444; --c-gray: #8A94A6; }
+  .ico[class*="c-"] { color: #fff !important; }
+  .ico.c-blue { background: var(--c-blue) !important; } .ico.c-purple { background: var(--c-purple) !important; }
+  .ico.c-pink { background: var(--c-pink) !important; } .ico.c-orange { background: var(--c-orange) !important; }
+  .ico.c-green { background: var(--c-green) !important; } .ico.c-teal { background: var(--c-teal) !important; }
+  .ico.c-red { background: var(--c-red) !important; } .ico.c-gray { background: var(--c-gray) !important; }
+  .ico { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; }
+  .ico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .state { font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+  .state::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+  .state.ok { color: var(--ok); } .state.warn { color: var(--warn); } .state.bad { color: var(--danger); } .state.none { color: var(--muted); }
+  .bad-text { color: var(--danger) !important; font-weight: 700; }
+  .tag.info { color: var(--c-purple); background: color-mix(in srgb, var(--c-purple) 14%, transparent); }
+  #meters .line { align-items: center; justify-content: flex-start; gap: 12px; }
+  #meters .line b { flex: 1; }
+  #meters .bar { margin-left: 44px; margin-top: 8px; }
+  .row.stat { background: none; border-radius: 0; }
+  .row.stat .val { font-size: 16px; }
+  #stats > .row + .row, #users > .li + .li, #shares > .li + .li { border-top: 1px solid var(--line); }
+  .li { display: flex; gap: 12px; }
+  .li .body { flex: 1; min-width: 0; }
+  .li .acts { display: flex; gap: 8px; }
+  .li .acts.hidden { display: none; }
+  .sub-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 8px; border-radius: 12px; background: var(--panel-2); }
+  .sub-row .main { flex: 1; min-width: 0; }
+  .sub-row .t { font-size: 14px; font-weight: 600; }
+  .sub-row .s { font-size: 12px; color: var(--muted); }
+  #passkeys:not(:empty) { margin-bottom: 6px; }
+  .checks li.ok { background: none; }
+  #statusCard.st-ok { border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+  #statusCard.st-warn { border-color: color-mix(in srgb, var(--warn) 50%, var(--line)); }
+  #statusCard.st-bad { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); }
+  #statusCard .row.head { background: linear-gradient(135deg, color-mix(in srgb, var(--st, var(--ok)) 14%, transparent), transparent 70%); }
+  #statusCard.st-warn { --st: var(--warn); } #statusCard.st-bad { --st: var(--danger); }
+  .rows .row .btn-sm[aria-expanded="true"] { background: color-mix(in srgb, var(--accent) 16%, var(--panel-2)); }
+
+  /* 利用者の行は 2 行に収める */
+  #users .li { padding: 10px 12px 10px 16px; gap: 12px; }
+  #users .li .avatar { width: 32px; height: 32px; font-size: 13px; flex: none; }
+  #users .li .title { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14.5px; }
+  #users .li .title .name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #users .li .title .tag { margin-left: 0; flex: none; font-size: 11px; padding: 0 7px; }
+  #users .li .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  #users .li .acts { flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  #users .li .acts .when { flex-basis: 100%; margin: 0 0 2px; }
+  #users .li .more-btn { width: 30px; height: 30px; font-size: 16px; }
+  #shares .li .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #shares .li .body { min-width: 0; }
+  /* PIN を確かめている間は、キーを薄くして押せないようにする（利用者のアプリと同じ） */
+  #keypad.busy button { opacity: .4; pointer-events: none; }
+  #keypad.busy button.ok { opacity: .5; }
+  /* 設定の開け閉めできるカードにも色のアイコン（文字の左に出す） */
+  .card-toggle { justify-content: flex-start; gap: 12px; }
+  .card-toggle .ico { order: -1; }
+  .card-toggle .chev { margin-left: auto; }
+  /* 下のタブも、タブごとに色を変える（概要=青・利用者=緑・設定=紫・管理者=橙） */
+  .tabbar button[data-go="home"] { --tab: var(--c-blue); }
+  .tabbar button[data-go="users"] { --tab: var(--c-green); }
+  .tabbar button[data-go="settings"] { --tab: var(--c-purple); }
+  .tabbar button[data-go="admin"] { --tab: var(--c-orange); }
+  .tabbar button[aria-current="page"] { color: color-mix(in srgb, var(--tab) 68%, var(--text)); }
+  .tabbar button[aria-current="page"] .ic { background: color-mix(in srgb, var(--tab) 20%, transparent); }
+  #keypad button.ok:disabled { opacity: .5; cursor: default; box-shadow: none; }
+  /* 初期化の説明: 短い 2 行の表 */
+  .facts { list-style: none; margin: 0 0 12px; padding: 0; border-radius: 12px; background: var(--panel-2); }
+  .facts li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; }
+  .facts li + li { border-top: 1px solid var(--line); }
+  .facts b { color: var(--muted); font-size: 11.5px; font-weight: 600; }
+  /* 「くわしく」の中は短い箇条書き */
+  details.more ul { margin: 8px 0 0; padding-left: 1.2em; color: var(--muted); font-size: 13px; line-height: 1.65; }
+  details.more li + li { margin-top: 2px; }
+  #meters .meter-note { margin: 4px 0 0 44px; font-size: 12px; color: var(--muted); }
+  #meters .meter > .note { margin: 4px 0 0 44px; font-size: 12px; color: var(--muted); }
+  /* 管理画面から離れたとき（アプリの切り替えなど）は中身をぼかす */
+  .privacy-cover { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); background: color-mix(in srgb, var(--bg) 60%, transparent); }
+  .privacy-cover.hidden { display: none; }
+  .privacy-cover svg { width: 48px; height: 48px; fill: none; stroke: var(--text-dim, #888); stroke-width: 1.8; }
+</style>
+</head>
+<body>
+<div class="privacy-cover hidden" id="privacyCover" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+<div class="wrap" id="wrap" role="main">
+  <div id="msg" class="msg" role="status" aria-live="polite"></div>
+
+  <!-- ログイン -->
+  <div class="gate hidden" id="gateWrap">
+    <div class="brand">
+      <img src="/admin-icons/icon-192.png" alt="" width="64" height="64">
+      <b>Kagi 管理</b>
+      <span>管理者専用</span>
+    </div>
+
+    <section class="card hidden" id="gate">
+      <h2 id="gateTitle">管理者ログイン</h2>
+      <form class="stack" id="gateForm">
+        <div class="stack" id="tokenBox">
+          <label for="token" id="tokenLabel">登録コード（8 文字）</label>
+          <input id="token" type="password" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="stack" id="passBox">
+          <label for="password">管理者パスワード</label>
+          <input id="password" type="password" autocomplete="current-password">
+        </div>
+        <div class="stack hidden" id="newPwBox">
+          <label for="gateNewPw">管理者パスワード（12 文字以上。利用者のパスワードとは別に）</label>
+          <input id="gateNewPw" type="password" autocomplete="new-password">
+          <input id="gateNewPw2" type="password" autocomplete="new-password" placeholder="もう一度" aria-label="管理者パスワード（確認）">
+        </div>
+        <button class="primary" type="submit" id="gateSubmit" style="margin-top: 8px;">ログイン</button>
+        <p class="note center" id="gateNote"></p>
+        <button type="button" class="linkish hidden" id="forgotLink">パスワードを忘れたとき</button>
+        <button type="button" class="linkish hidden" id="setupBack">トークンを入れ直す</button>
+      </form>
+    </section>
+
+    <section class="card hidden" id="forgotGate">
+      <h2>管理者アカウント初期化</h2>
+      <p class="note">パスワード・PIN・パスキーが消え、登録からやり直します。利用者のデータは消えません。</p>
+      <form class="stack" id="forgotForm" style="margin-top: 10px;">
+        <label for="forgotToken">管理用トークン（config.json の adminToken）</label>
+        <input id="forgotToken" type="password" autocomplete="off" spellcheck="false">
+        <div class="actions">
+          <button class="danger" type="submit">初期化する</button>
+          <button type="button" id="forgotCancel">やめる</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card hidden center" id="pinGate">
+      <h2>PIN を入力</h2>
+      <p class="pin-note" id="pinNote" role="status" aria-live="polite">この端末に設定した管理者 PIN で入ります。</p>
+      <div class="pin-dots" id="pinDots" aria-hidden="true"></div>
+      <div class="keypad" id="keypad" role="group" aria-label="PIN の入力"></div>
+      <button type="button" class="linkish" id="usePassword">管理者パスワードで入る</button>
+    </section>
+
+    <section class="card hidden center" id="passkeyGate">
+      <h2>パスキーで確かめる</h2>
+      <p class="note">この端末のパスキー（指紋・顔・端末のロック解除）で確かめると入れます。</p>
+      <div class="actions" style="margin-top: 16px;" id="passkeyGoBox">
+        <button type="button" class="primary" id="passkeyGo">パスキーで確かめる</button>
+      </div>
+      <button type="button" class="linkish" id="useRecovery">パスキーが使えないとき（回復コード）</button>
+      <form class="stack hidden" id="recoveryForm" style="margin-top: 8px; text-align: left;">
+        <label for="rcCode">回復コード（紙に控えた 10 文字。1 つにつき 1 回だけ使える）</label>
+        <input id="rcCode" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCDE-FGHJK" maxlength="20">
+        <button class="primary" type="submit">回復コードで入る</button>
+      </form>
+      <button type="button" class="linkish" id="passkeyCancel">やめる</button>
+    </section>
+  </div>
+
+  <div id="main" class="hidden">
+    <div class="top">
+      <div>
+        <h1 id="tabTitle">概要</h1>
+        <div class="sub"><span class="live-dot" aria-hidden="true"></span><span id="liveStamp" aria-live="off">自動で更新中</span></div>
+      </div>
+      <button type="button" id="logout" class="icon-btn hidden" aria-label="ログアウト" title="ログアウト"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg></button>
+    </div>
+
+    <!-- 概要 -->
+    <div class="tab active" data-tab="home">
+      <section class="card warn hidden" id="pkWarn">
+        <h2>パスキー（2 段階認証）をまだ登録していません</h2>
+        <p class="note">いまは管理者パスワードだけで、インターネットのどこからでも入れる状態です。この端末のパスキーを登録してください（予備に 2 台目も）。</p>
+        <div class="actions"><button type="button" id="pkWarnGo" class="primary">登録する</button></div>
+      </section>
+      <section class="card bad hidden" id="lockCard">
+        <h2>改ざんを検知したため、サービスを止めています</h2>
+        <p class="note">署名と違うファイルがあり、利用者はアプリを使えません。</p>
+        <p class="note">自分で更新したなら npm run build:web で署名し直し、「もう一度確かめる」を押してください。心当たりが無ければ、不正な操作の可能性があります。</p>
+        <ul class="note" id="lockProblems"></ul>
+        <div class="actions"><button type="button" id="recheck">もう一度確かめる</button></div>
+      </section>
+
+      <section class="card rows" id="statusCard">
+        <div class="row head">
+          <span class="status-icon ok" id="statusIcon" aria-hidden="true">✓</span>
+          <div class="main">
+            <div class="t" id="statusTitle">確かめています…</div>
+            <div class="s" id="statusNote"></div>
+          </div>
+        </div>
+        <ul class="checks" id="checks"></ul>
+      </section>
+
+      <h3 class="section-label">使っている量</h3>
+      <section class="card rows">
+        <div id="meters"></div>
+      </section>
+
+      <h3 class="section-label">件数</h3>
+      <section class="card rows">
+        <div id="stats"></div>
+        <p class="note hidden" id="meta"></p>
+      </section>
+
+      <h3 class="section-label">受け付け</h3>
+      <section class="card rows">
+        <div class="row">
+          <span class="ico c-green" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.6 3.4-5.5 6.5-5.5 1.3 0 2.5.3 3.5.9M18 14v6M15 17h6"/></svg></span>
+          <div class="main">
+            <div class="t">新規登録</div>
+            <div class="s" id="regState"></div>
+          </div>
+          <button type="button" id="regToggle" class="switch" role="switch" aria-checked="false" aria-label="新規登録を受け付ける"></button>
+        </div>
+        <div class="row">
+          <span class="ico c-gray" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg></span>
+          <div class="main">
+            <div class="t">止まった送信</div>
+            <div class="s" id="pendingState"></div>
+          </div>
+          <button type="button" id="sweep" class="btn-sm">片付ける</button>
+        </div>
+        <div class="row">
+          <span class="ico c-orange" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16v10H8l-4 4z"/></svg></span>
+          <div class="main">
+            <div class="t">ログインの知らせ（メール）</div>
+            <div class="s" id="loginMailState"></div>
+          </div>
+          <button type="button" class="btn-sm" data-open="loginMailPanel" id="loginMailOpen">変更</button>
+        </div>
+        <div class="panel hidden" id="loginMailPanel">
+          <p class="note">管理画面に入るたびに、日時と入り方だけを管理者のメールに知らせます。切ると、Gmail に「管理者がいつ入ったか」が残りません（その代わり、乗っ取りに気づきにくくなります）。</p>
+          <form class="stack" id="loginMailForm">
+            <label for="loginMailPw">確認のため、管理者パスワード</label>
+            <input id="loginMailPw" type="password" autocomplete="current-password">
+            <div class="actions"><button type="submit" id="loginMailGo">切り替える</button></div>
+          </form>
+        </div>
+        <div class="row">
+          <span class="ico c-red" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/></svg></span>
+          <div class="main">
+            <div class="t">緊急停止</div>
+            <div class="s" id="emergencyState"></div>
+          </div>
+          <button type="button" class="btn-sm danger" data-open="emergencyPanel" id="emergencyOpen">止める</button>
+        </div>
+        <div class="panel hidden" id="emergencyPanel">
+          <ul class="facts" id="emergencyFacts">
+            <li><b>止めるもの</b><span>利用者のアプリ・ブラウザ版・共有ページ・チャットの中継・アプリの配布</span></li>
+            <li><b>すぐにすること</b><span>利用者全員のログインを切る（データは消えない）</span></li>
+            <li><b>使えるもの</b><span>この管理画面だけ。ここから再開できる</span></li>
+          </ul>
+          <form class="stack" id="emergencyForm">
+            <label for="emergencyPw">確認のため、管理者パスワード</label>
+            <input id="emergencyPw" type="password" autocomplete="current-password">
+            <div class="actions"><button type="submit" class="danger" id="emergencyGo">緊急停止する</button></div>
+          </form>
+        </div>
+      </section>
+      <p class="foot">止めても、登録済みの人はそのまま使えます。容量か転送量が上限の 90% を超えるか、空きが 5GB を切ると自動で止まり、戻ると再開します。</p>
+    </div>
+
+    <!-- 利用者 -->
+    <div class="tab" data-tab="users">
+      <h3 class="section-label">利用者アカウント<span class="count" id="userCount"></span></h3>
+      <section class="card rows">
+        <div class="row">
+          <input id="userFilter" type="search" placeholder="ID の先頭で絞り込む（例: 3fa9）" aria-label="利用者を ID の先頭で絞り込む" autocomplete="off" spellcheck="false" style="flex: 1;">
+        </div>
+        <div id="users"></div>
+        <p class="empty hidden" id="noUsers">利用者はまだいません</p>
+      </section>
+      <p class="foot">見えるのは件数と大きさだけです。メールアドレスや中身は見えません。</p>
+
+      <h3 class="section-label">共有リンク<span class="count" id="shareCount"></span></h3>
+      <section class="card rows">
+        <div id="shares"></div>
+        <p class="empty" id="noShares">共有リンクはありません</p>
+      </section>
+    </div>
+
+    <!-- 設定 -->
+    <div class="tab" data-tab="settings">
+      <h3 class="section-label">表示</h3>
+      <section class="card">
+        <div class="modes" id="modes" role="group" aria-label="表示">
+          <button type="button" class="mode" data-mode="system" aria-pressed="false">
+            <span class="pv auto"><span class="half l"><span class="c"><i></i><i></i></span><span class="a" style="display:block"></span></span><span class="half d"><span class="c" style="visibility:hidden"><i></i><i></i></span><span class="a" style="display:block;margin-top:24px;margin-left:30%"></span></span></span>
+            <span class="name">自動</span>
+          </button>
+          <button type="button" class="mode" data-mode="light" aria-pressed="false">
+            <span class="pv"><span class="half l"><span class="c"><i></i><i></i></span><span class="a" style="display:block"></span></span></span>
+            <span class="name">ライト</span>
+          </button>
+          <button type="button" class="mode" data-mode="dark" aria-pressed="false">
+            <span class="pv"><span class="half d"><span class="c"><i></i><i></i></span><span class="a" style="display:block"></span></span></span>
+            <span class="name">ダーク</span>
+          </button>
+        </div>
+        <p class="note" id="modeNote"></p>
+      </section>
+
+      <h3 class="section-label">サービス</h3>
+      <section class="card" data-fold="closed" id="limitsCard">
+        <h2>保存容量と転送量の上限<span class="ico c-blue" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span></h2>
+        <form class="stack" id="limitsForm">
+          <label for="limStorage">保存容量の上限（GB）</label>
+          <input id="limStorage" type="number" inputmode="decimal" min="0" step="0.1" required>
+          <label for="limStorageWarn">これを超えたらメール（GB）</label>
+          <input id="limStorageWarn" type="number" inputmode="decimal" min="0" step="0.1" required>
+          <label for="limTraffic">月の転送量の上限（TB）</label>
+          <input id="limTraffic" type="number" inputmode="decimal" min="0" step="0.01" required>
+          <label for="limTrafficWarn">これを超えたらメール（TB）</label>
+          <input id="limTrafficWarn" type="number" inputmode="decimal" min="0" step="0.01" required>
+          <label for="limPw">確認のため、管理者パスワード</label>
+          <input id="limPw" type="password" autocomplete="current-password">
+          <div class="actions"><button class="primary" type="submit">上限を変更する</button></div>
+        </form>
+        <details class="more"><summary>くわしく</summary>
+          <ul>
+            <li>保存容量は、動画とシークレットチャットの合計です。超えると、動画の追加とシークレットチャットの送信が止まります</li>
+            <li>転送量を超えると、動画の再生と APK の配布が翌月まで止まります</li>
+            <li>メモ・予定はどちらでも使えます</li>
+            <li>0 で上限なし。保存するとすぐ効きます</li>
+          </ul>
+        </details>
+      </section>
+
+      <section class="card" data-fold="closed">
+        <h2>メモの合言葉<span class="ico c-orange" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg></span></h2>
+        <p id="memoTagState" class="note"></p>
+        <form class="stack" id="memoTagForm" style="margin-top: 6px;">
+          <label for="mtPhrase">合言葉（12 文字以上）</label>
+          <input id="mtPhrase" class="masked" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore maxlength="100">
+          <label for="mtPhrase2">もう一度</label>
+          <input id="mtPhrase2" class="masked" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore maxlength="100">
+          <div class="actions">
+            <button type="button" id="mtRandom">ランダムに作る</button>
+            <button type="button" id="mtShow">表示する</button>
+          </div>
+          <p class="note" id="mtGenerated" hidden></p>
+          <span class="label">メモの色</span>
+          <div class="swatches" id="mtColors" role="radiogroup" aria-label="メモの色">
+            <label><input type="radio" name="mtColor" value="0"><span style="background:#5B8CFF" title="青"></span></label>
+            <label><input type="radio" name="mtColor" value="1"><span style="background:#8B5CF6" title="紫"></span></label>
+            <label><input type="radio" name="mtColor" value="2"><span style="background:#3DDC97" title="緑"></span></label>
+            <label><input type="radio" name="mtColor" value="3"><span style="background:#FFB648" title="橙"></span></label>
+            <label><input type="radio" name="mtColor" value="4"><span style="background:#FF6B6B" title="赤"></span></label>
+            <label><input type="radio" name="mtColor" value="5"><span style="background:#F472B6" title="桃"></span></label>
+          </div>
+          <label for="mtPw">確認のため、管理者パスワード</label>
+          <input id="mtPw" type="password" autocomplete="current-password">
+          <div class="actions">
+            <button class="primary" type="submit">合言葉を決める</button>
+            <button type="button" id="mtClear">取り消す</button>
+          </div>
+        </form>
+        <details class="more"><summary>くわしく</summary>
+          <ul>
+            <li>新しいメモの本文に合言葉だけを書き、この色で保存すると、シークレットチャットが開きます</li>
+            <li>合言葉はサーバーに残らず、照合用の印だけを置きます</li>
+            <li>変えると、前の合言葉はすぐ使えなくなります</li>
+          </ul>
+        </details>
+      </section>
+    </div>
+
+    <!-- 管理者 -->
+    <div class="tab" data-tab="admin">
+      <h3 class="section-label">ログインの守り</h3>
+      <section class="card rows">
+        <div class="hidden" id="passkeyCard">
+          <div class="row">
+            <span class="ico c-purple" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M17 6l2 2M15 8l2 2"/></svg></span>
+            <div class="main">
+              <div class="t">パスキー</div>
+              <div class="s" id="passkeyState"></div>
+            </div>
+            <button type="button" class="btn-sm" data-open="pkPanel">追加</button>
+          </div>
+          <div class="panel hidden" id="pkPanel">
+            <div id="passkeys"></div>
+            <form class="stack" id="passkeyForm">
+              <label for="pkName">名前（例: iPhone、パソコンの Windows Hello）</label>
+              <input id="pkName" type="text" maxlength="40" autocomplete="off">
+              <label for="pkPw">確認のため、管理者パスワード</label>
+              <input id="pkPw" type="password" autocomplete="current-password">
+              <div class="actions">
+                <button class="primary" type="submit" id="pkPrepare">この端末のパスキーを登録</button>
+                <button class="primary hidden" type="button" id="pkCreate">パスキーを作る</button>
+              </div>
+            </form>
+            <p class="note">指紋・顔・画面ロックで確かめます。<span id="pkHost"></span> でだけ使えます。</p>
+          </div>
+        </div>
+        <div class="rc">
+          <div class="row">
+            <span class="ico c-orange" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 10h8M8 14h5"/></svg></span>
+            <div class="main">
+              <div class="t">回復コード</div>
+              <div class="s" id="rcState"></div>
+            </div>
+            <button type="button" class="btn-sm" data-open="rcPanel" id="rcOpen">作る</button>
+          </div>
+          <div class="panel hidden" id="rcPanel">
+            <form class="stack" id="rcForm">
+              <label for="rcPw">確認のため、管理者パスワード</label>
+              <input id="rcPw" type="password" autocomplete="current-password">
+              <div class="actions"><button type="submit" class="primary" id="rcMake">回復コードを作る</button></div>
+            </form>
+            <div class="hidden" id="rcShow">
+              <p class="note"><b>いま紙に書き写してください。</b>閉じると二度と見られません。</p>
+              <ol class="codes" id="rcList"></ol>
+              <div class="actions"><button type="button" class="primary" id="rcDone">紙に控えました</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="hidden" id="pinCard">
+          <div class="row">
+            <span class="ico c-blue" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h.01M12 8h.01M15 8h.01M9 12h.01M12 12h.01M15 12h.01M12 16h.01"/></svg></span>
+            <div class="main">
+              <div class="t">この端末の PIN</div>
+              <div class="s" id="pinState"></div>
+            </div>
+            <div id="pinActions" class="row-acts">
+              <button type="button" class="btn-sm" id="pinSet">設定</button>
+              <button type="button" class="btn-sm danger" id="pinRemove">やめる</button>
+            </div>
+          </div>
+          <div class="panel hidden" id="pinForm" role="group">
+            <form class="stack" id="pinFormEl">
+              <label for="newPin">新しい PIN（6〜8 桁の数字）</label>
+              <input id="newPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off">
+              <input id="newPin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="もう一度" aria-label="新しい PIN（確認）">
+              <div class="actions">
+                <button class="primary" type="submit">PIN を保存</button>
+                <button type="button" id="pinCancel">やめる</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+      <p class="foot" id="adminIntro"></p>
+
+      <h3 class="section-label">管理者アカウント</h3>
+      <section class="card rows">
+        <div class="hidden" id="remoteCard">
+          <div class="row">
+            <span class="ico c-teal" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+            <div class="main">
+              <div class="t">管理者パスワード</div>
+              <div class="s">変えると、ほかの端末は入り直し</div>
+            </div>
+            <button type="button" class="btn-sm" data-open="pwPanel">変更</button>
+          </div>
+          <div class="panel hidden" id="pwPanel">
+            <form class="stack" id="pwForm">
+              <label for="curPw">今の管理者パスワード</label>
+              <input id="curPw" type="password" autocomplete="current-password">
+              <label for="newPw">新しい管理者パスワード（12 文字以上）</label>
+              <input id="newPw" type="password" autocomplete="new-password" minlength="12">
+              <input id="newPw2" type="password" autocomplete="new-password" placeholder="もう一度" aria-label="新しい管理者パスワード（確認）">
+              <div class="actions"><button class="primary" type="submit">変更する</button></div>
+            </form>
+          </div>
+        </div>
+        <div class="hidden" id="resetCard">
+          <div class="row">
+            <span class="ico c-red" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></span>
+            <div class="main">
+              <div class="t">管理者アカウントの初期化</div>
+              <div class="s">利用者のデータは消えません</div>
+            </div>
+            <button type="button" class="btn-sm danger" data-open="resetPanel">初期化</button>
+          </div>
+          <div class="panel hidden" id="resetPanel">
+            <ul class="facts">
+              <li><b>消えるもの</b><span>パスワード・PIN・パスキー・回復コード</span></li>
+              <li><b>そのあと</b><span>adminToken（config.json）で登録し直す</span></li>
+            </ul>
+            <form class="stack" id="resetForm">
+              <label for="resetPw">確認のため、管理者パスワード</label>
+              <input id="resetPw" type="password" autocomplete="current-password">
+              <div class="actions"><button type="submit" id="adminReset" class="danger">管理者アカウントを初期化する</button></div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<nav class="tabbar hidden" id="tabbar" aria-label="画面の切り替え">
+  <div class="in">
+    <button type="button" data-go="home" aria-current="page"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 7h6V4h-6z"/></svg></span>概要</button>
+    <button type="button" data-go="users"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></svg></span>利用者</button>
+    <button type="button" data-go="settings"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span>設定</button>
+    <button type="button" data-go="admin" id="tabAdmin"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>管理者</button>
+  </div>
+</nav>
+
+<script src="/admin-page.js"></script>
+</body>
+</html>

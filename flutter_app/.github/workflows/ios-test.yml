@@ -1,0 +1,48 @@
+# iPhone 版（試し）を、GitHub のクラウドの Mac で作る。署名はしない（.ipa を Windows の Sideloadly などで
+# 自分の Apple ID で署名して iPhone に入れる。無料の Apple ID だと 7 日で使えなくなる）。
+# 作るのは、Actions の画面で「Run workflow」を押したときだけ（無料枠の分数を使い過ぎないように）
+name: iPhone 版（試し）を作る
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+
+      - name: Snowflake の部品（IPtProxy 5.7.0）を取ってくる
+        run: |
+          git clone --quiet --depth 1 --branch 5.7.0 --filter=blob:none --sparse https://github.com/tladesignz/IPtProxy.git "$RUNNER_TEMP/ipt"
+          cd "$RUNNER_TEMP/ipt"
+          test "$(git rev-parse HEAD)" = "46552b8422a200e3e69aa3686b6278be945138a5"
+          git sparse-checkout set IPtProxy.xcframework
+          cp -R IPtProxy.xcframework "$GITHUB_WORKSPACE/ios/IPtProxyLocal/"
+
+      - name: 部品をそろえる
+        run: flutter pub get
+
+      - name: 作る（署名なし）
+        run: flutter build ios --release --no-codesign --dart-define=KAGI_SERVER=https://videoplz.duckdns.org
+
+      - name: .ipa にまとめる
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr kagi-ios-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kagi-ios-unsigned
+          path: kagi-ios-unsigned.ipa
+          retention-days: 3

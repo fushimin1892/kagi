@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Kagi のアカウント削除">
+<link rel="icon" type="image/png" href="/app/favicon.png">
+<title>{{TITLE}}</title>
+<meta name="color-scheme" content="dark light">
+<style>
+{{> kagi-base.css}}
+  html, body { height: 100%; }
+  body { display: grid; place-items: center; padding: 24px 16px; line-height: 1.7; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 36px 28px; max-width: 420px; width: 100%; text-align: center; }
+  .icon { width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 20px; display: grid; place-items: center; font-size: 30px; }
+  .ok .icon { background: rgba(61, 220, 151, .14); border: 1px solid rgba(61, 220, 151, .35); }
+  .error .icon, .warn .icon { background: rgba(255, 107, 107, .14); border: 1px solid rgba(255, 107, 107, .35); }
+  h1 { font-size: 19px; margin: 0 0 10px; font-weight: 650; }
+  .ok h1 { color: var(--ok); }
+  .error h1, .warn h1 { color: var(--danger); }
+  p { color: var(--muted); font-size: 14px; margin: 0; }
+  form { margin-top: 24px; }
+  form.hidden { display: none; }
+  button { font: inherit; width: 100%; min-height: 48px; border-radius: 12px; cursor: pointer;
+    border: 1px solid var(--danger); background: var(--danger); color: #fff; font-weight: 650; }
+  .hint { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+</style>
+</head>
+<body>
+  <main class="card {{STATE}}">
+    <div class="icon" aria-hidden="true">{{ICON}}</div>
+    <h1>{{TITLE}}</h1>
+    <p>{{MESSAGE}}</p>
+    <form class="{{FORM}}" method="post" action="/delete-account">
+      <input type="hidden" name="token" value="{{TOKEN}}">
+      <button type="submit">削除する</button>
+    </form>
+    <div class="hint">削除しない場合は、このページを閉じてください。</div>
+  </main>
+</body>
+</html>

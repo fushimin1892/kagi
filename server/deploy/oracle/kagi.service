@@ -1,0 +1,41 @@
+# Kagi サーバー（Oracle Cloud の仮想マシン用）。install.sh が /etc/systemd/system に置く
+[Unit]
+Description=Kagi (encrypted notes / calendar / video) server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kagi
+Group=kagi
+WorkingDirectory=/opt/kagi/server
+ExecStart=/usr/local/bin/node /opt/kagi/server/index.js
+Environment=NODE_ENV=production
+# 設定とデータの置き場所（Windows の AppData\Local\Kagi にあたる）
+Environment=KAGI_HOME=/var/lib/kagi
+# 改ざんの見張りに使う署名の公開鍵（秘密鍵はパソコンにだけ置く）
+Environment=KAGI_SIGN_PUB=/var/lib/kagi/signing/app-sign.pub.json
+# 保存ファイルの暗号化の鍵（AES-256）。root だけが読める /etc/kagi/store.key を、起動のときだけ渡す
+# （Kagi からは $CREDENTIALS_DIRECTORY/store-key に見える。データの置き場所には鍵を置かない）
+LoadCredential=store-key:/etc/kagi/store.key
+Restart=always
+RestartSec=3
+
+# 守り: データの置き場所以外には書き込ませない・権限を増やさせない
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/kagi
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
