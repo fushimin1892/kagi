@@ -8,7 +8,7 @@
 #
 # 署名の鍵と SSH の鍵はこのパソコンの外に出さない設計なので、この仕事はクラウドではなくパソコンで行う。
 # 検査に 1 つでも失敗したら、その時点で止めて本番には触らず、通知を出す。
-# 外へ送るのは GitHub（非公開の置き場所）と OSV（部品の名前と版だけ）と、本番の仮想マシンだけ。
+# 外へ送るのは GitHub（fushimin1892/kagi。公開なので、鍵や設定を入れない）と OSV（部品の名前と版だけ）と、本番の仮想マシンだけ。
 # 記録には結果だけを書く（利用者の情報はそもそもパソコンに無い）。
 # 注意: このファイルは UTF-8 (BOM 付き) で保存すること。
 param(
@@ -23,7 +23,8 @@ $ErrorActionPreference = 'Stop'
 $TaskName  = 'Kagi Auto Update'
 $ServerDir = Split-Path $PSScriptRoot -Parent
 $RepoDir   = Split-Path $ServerDir -Parent
-$AppDir    = 'C:\src\kagi'
+$AppSrc    = Join-Path $RepoDir 'flutter_app'   # アプリのソースの正本（サーバーと同じリポジトリ）
+$AppDir    = 'C:\src\kagi'                        # 作る場所。日本語の入ったパスでは Android 版を作れないので、ここへ写してから作る
 $Site      = 'https://videoplz.duckdns.org'
 $Host_     = 'videoplz.duckdns.org'
 $StateDir  = Join-Path $env:LOCALAPPDATA 'Kagi'
@@ -114,6 +115,16 @@ function Assert-Clean([string]$dir, [string]$name) {
     if ($status) { throw "$name に未保存の変更があります。作業中のものを本番へ出さないよう止めました" }
 }
 
+# アプリのソースを、正本（flutter_app）から作る場所へ写す。作る場所にしかないもの（署名の設定など）は消さない。
+# 作る場所の Git は手元の控えとしてだけ使い、GitHub へは送らない
+function Copy-AppSource {
+    Assert-Clean $AppDir 'アプリを作る場所'
+    Say '開始: アプリのソースを作る場所へ写す'
+    & robocopy.exe $AppSrc $AppDir /E /XD .git build .dart_tool ephemeral /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "アプリのソースを写せませんでした（robocopy $LASTEXITCODE）" }
+    [void](Commit-All $AppDir '正本（kagi の flutter_app）に合わせる')
+}
+
 $mutex = New-Object System.Threading.Mutex($false, 'Global\KagiAutoUpdate')
 if (-not $mutex.WaitOne(0)) { Write-Host 'すでに動いています'; return }
 
@@ -121,10 +132,8 @@ try {
     Say '=== 点検を始めます'
 
     # 1. 手元を GitHub の最新にそろえる。作業中の変更があれば止める
-    Assert-Clean $RepoDir 'プログラム'
-    Assert-Clean $AppDir 'アプリ'
+    Assert-Clean $RepoDir 'プログラムとアプリ'
     [void](Run 'プログラムを最新にする' $RepoDir 'git' @('pull', '--ff-only', 'origin', 'main'))
-    [void](Run 'アプリのソースを最新にする' $AppDir 'git' @('pull', '--ff-only', 'origin', 'main'))
 
     # 2. 部品の点検（OSV へは名前と版だけ）
     [void](Run 'サーバーの開発用の部品を新しくする' $ServerDir 'npm.cmd' @('update'))
@@ -139,9 +148,12 @@ try {
     # 3. アプリの部品に問題があれば、新しくして作り直す（署名はこのパソコンの鍵で行われる）
     $rebuilt = $false
     if ($appFlagged.Count -gt 0 -and -not $CheckOnly) {
+        Copy-AppSource
         [void](Run 'アプリの部品を新しくする' $AppDir 'flutter.bat' @('pub', 'upgrade'))
         [void](Run 'アプリのテスト' $AppDir 'flutter.bat' @('test'))
-        [void](Commit-All $AppDir "部品を新しくする（守りの問題の対応）`n`nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>")
+        # 新しくした部品の一覧を正本へ戻す（GitHub へは下の 5 でまとめて送る）
+        foreach ($name in 'pubspec.yaml', 'pubspec.lock') { Copy-Item (Join-Path $AppDir $name) (Join-Path $AppSrc $name) -Force }
+        [void](Commit-All $AppDir '部品を新しくする（守りの問題の対応）')
         [void](Run 'ブラウザ版を作り直して署名する' $ServerDir 'npm.cmd' @('run', 'build:web'))
         [void](Run 'Android 版を作り直して署名する' $ServerDir 'npm.cmd' @('run', 'build:apk:security'))
         [void](Run 'アプリを実際のブラウザで確かめる' $ServerDir 'npm.cmd' @('run', 'check:app'))
@@ -161,8 +173,7 @@ try {
 
     # 5. 変更を記録する。本番に出す前に GitHub へ送り、出したものが必ず GitHub に残るようにする
     [void](Commit-All $RepoDir "自動更新: 部品を新しくする`n`nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>")
-    [void](Run 'アプリのソースを GitHub へ送る' $AppDir 'git' @('push', 'origin', 'main'))
-    [void](Run 'プログラムを GitHub へ送る' $RepoDir 'git' @('push', 'origin', 'main'))
+    [void](Run 'プログラムとアプリを GitHub へ送る' $RepoDir 'git' @('push', 'origin', 'main'))
 
     # 6. 前に本番へ出したときから変わっていれば、本番へ出す
     $head = (Run '今の版を確かめる' $RepoDir 'git' @('rev-parse', 'HEAD') | Select-Object -First 1).Trim()
