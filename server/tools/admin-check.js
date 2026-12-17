@@ -199,7 +199,7 @@ async function main(srv) {
   {
     const db = Store.readAllText(srv.dataDir);
     const pins = Store.readAll(srv.dataDir).adminPins || {};
-    assert(Object.keys(pins).length > 0 && !db.includes(device) && !db.includes('"2468"'), '保存データに PIN も端末の合い言葉もそのままは残らない');
+    assert(Object.keys(pins).length > 0 && !db.includes(device) && !db.includes('"246813"'), '保存データに PIN も端末の合い言葉もそのままは残らない');
   }
   const pinLogin = await request(base, 'POST', '/api/admin/pin-login', { headers: remote, body: { token, device, pin: '246813' } });
   assert(pinLogin.status === 200 && pinLogin.json.session, 'PIN だけで（パスワード無しで）入れる', pinLogin.text);

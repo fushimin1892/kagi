@@ -228,11 +228,15 @@ class Store {
 
   touch() {
     this._dirty = true;
+    this._schedule(120);
+  }
+
+  _schedule(ms) {
     if (this._timer) return;
     this._timer = setTimeout(() => {
       this._timer = null;
       this.flush();
-    }, 120);
+    }, ms);
     if (this._timer.unref) this._timer.unref();
   }
 
@@ -255,6 +259,8 @@ class Store {
     } catch (err) {
       this._dirty = true;
       console.error('[store] 保存に失敗:', err.message);
+      // 一時的な失敗（ほかのプログラムが読んでいる間など）なら、次の変更を待たずに保存し直す
+      this._schedule(1000);
     } finally {
       this._writing = false;
     }

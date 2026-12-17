@@ -104,3 +104,19 @@ test('secret settings in config.json are encrypted, others stay readable', () =>
   writeConfigFile(file, { port: 1 }, null);
   assert.equal(readConfigFile(file, null).port, 1);
 });
+
+test('a failed save is retried without waiting for the next change', async (t) => {
+  const dir = tmp();
+  const s = new Store(dir, null);
+  s.load();
+  s.flushSync();
+  t.mock.method(console, 'error', () => {});
+  const rename = t.mock.method(fs, 'renameSync');
+  rename.mock.mockImplementationOnce(() => { throw new Error('EPERM'); });
+  s.data.adminPins = { d: 'RETRY-MARK' };
+  s.touch();
+  await new Promise((r) => setTimeout(r, 400));
+  assert.ok(!Store.readAllText(dir).includes('RETRY-MARK'), '1 回目の保存は失敗している');
+  await new Promise((r) => setTimeout(r, 1200));
+  assert.ok(Store.readAllText(dir).includes('RETRY-MARK'), '自動で保存し直した');
+});
